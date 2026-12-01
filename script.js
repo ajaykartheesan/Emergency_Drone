@@ -1,11 +1,12 @@
 // ============================================================================
-// Emergency Drone - Phase 6: Survivor Detection & Rescue
+// Emergency Drone - Phase 7: Score System
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
 const GAME_WIDTH = 800;
 const GAME_HEIGHT = 600;
 const HUD_HEIGHT = 56;
+const POINTS_PER_SURVIVOR = 10;
 
 // ----------------------------------------------------------------------------
 // 1. Canvas Initialization
@@ -41,7 +42,8 @@ const gameState = {
     height: GAME_HEIGHT - HUD_HEIGHT - 32
   },
 
-  // Placeholder HUD values (no live scoring or countdown yet)
+  // HUD state: score starts at 0 and updates live on rescue;
+  // level, timer, and survivorsFound remain static placeholders for later phases
   hud: {
     level: 1,
     score: 0,
@@ -281,21 +283,32 @@ function createSurvivors() {
 }
 
 /**
+ * Awards exactly 10 points when a survivor is rescued.
+ * Kept separate from drawHUD() so scoring logic stays in the update phase.
+ */
+function awardSurvivorScore() {
+  gameState.hud.score += POINTS_PER_SURVIVOR;
+}
+
+/**
  * Checks the drone against every active survivor using the reusable AABB
  * collision detector (works from any approach direction). When touched,
- * marks the survivor inactive so it disappears and cannot be rescued again.
+ * marks the survivor inactive so it disappears and cannot award points again.
  */
 function checkSurvivorCollisions() {
   const { drone, survivors } = gameState;
 
   for (const survivor of survivors) {
-    // Skip survivors that have already been rescued
+    // Skip survivors already marked inactive after a previous rescue;
+    // because active is set to false on first contact, a rescued survivor
+    // can never trigger another collision or award duplicate points.
     if (!survivor.active) {
       continue;
     }
 
     if (checkRectCollision(drone, survivor)) {
       survivor.active = false;
+      awardSurvivorScore();
     }
   }
 }
@@ -547,7 +560,7 @@ function drawHUD(ctx) {
   ctx.fillText(`Level: ${level}`, 24, textY);
 
   ctx.textAlign = "center";
-  ctx.fillText(`Score: ${score}`, 265, textY);
+  ctx.fillText(`SCORE: ${score}`, 265, textY);
   ctx.fillText(`Timer: ${timer}s`, 495, textY);
 
   ctx.textAlign = "right";
@@ -585,7 +598,7 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 6 Game Scene, Controls & Survivor Rescue
+// Initialize Phase 7 Game Scene, Controls, Survivor Rescue & Score System
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
@@ -593,5 +606,5 @@ if (initialized) {
   createSurvivors();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 6 initialized with survivor detection.");
+  console.log("Emergency Drone Phase 7 initialized with score system.");
 }
