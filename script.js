@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 4: Drone Boundary & Collision Foundation
+// Emergency Drone - Phase 5: Survivor System
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -67,8 +67,11 @@ const gameState = {
     right: false
   },
 
+  // Array holding survivor objects in the current scene
+  survivors: [],
+
   // Simple static environmental elements placed around the outer areas
-  // so the central search field stays open for future survivor placement
+  // so the central search field stays open for survivor placement
   obstacles: [
     { x: 52, y: 104, width: 84, height: 48, type: "building" },
     { x: 644, y: 112, width: 100, height: 56, type: "building" },
@@ -222,7 +225,63 @@ function checkRectCollision(rectA, rectB) {
 }
 
 // ----------------------------------------------------------------------------
-// 5. Draw Background & Emergency Environment
+// 5. Survivor System (Creation & Placement Only - No Rescue Yet)
+// ----------------------------------------------------------------------------
+
+/**
+ * Factory function returning a reusable survivor data object.
+ * Clamps initial coordinates inside the playable area so survivors
+ * can never spawn outside the game screen.
+ */
+function createSurvivor(x, y, width = 28, height = 28) {
+  const area = gameState.playableArea;
+  const clampedX = Math.max(area.x, Math.min(area.x + area.width - width, x));
+  const clampedY = Math.max(area.y, Math.min(area.y + area.height - height, y));
+
+  return {
+    x: clampedX,
+    y: clampedY,
+    width,
+    height,
+    active: true
+  };
+}
+
+/**
+ * Populates gameState.survivors with multiple survivors at valid positions.
+ * Reuses checkRectCollision() to ensure survivors do not overlap static
+ * obstacles or each other when spawned.
+ */
+function createSurvivors() {
+  const spawnPositions = [
+    { x: 84, y: 210 },
+    { x: 280, y: 220 },
+    { x: 520, y: 360 }
+  ];
+
+  const created = [];
+
+  for (const pos of spawnPositions) {
+    const candidate = createSurvivor(pos.x, pos.y);
+
+    // Reuse existing AABB collision check to verify spawn validity
+    const overlapsObstacle = gameState.obstacles.some((obstacle) =>
+      checkRectCollision(candidate, obstacle)
+    );
+    const overlapsSurvivor = created.some((existing) =>
+      checkRectCollision(candidate, existing)
+    );
+
+    if (!overlapsObstacle && !overlapsSurvivor) {
+      created.push(candidate);
+    }
+  }
+
+  gameState.survivors = created;
+}
+
+// ----------------------------------------------------------------------------
+// 6. Draw Background & Emergency Environment
 // ----------------------------------------------------------------------------
 function drawBackground(ctx) {
   const area = gameState.playableArea;
@@ -336,7 +395,49 @@ function drawBackground(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 6. Draw Drone
+// 7. Draw Survivors
+// ----------------------------------------------------------------------------
+
+/**
+ * Draws every active survivor using distinct high-visibility shapes/colors
+ * (blue rescue marker + bright yellow figure) so survivors are easy to
+ * distinguish from the orange drone and terrain.
+ */
+function drawSurvivors(ctx) {
+  for (const survivor of gameState.survivors) {
+    if (!survivor.active) {
+      continue;
+    }
+
+    const centerX = survivor.x + survivor.width / 2;
+    const centerY = survivor.y + survivor.height / 2;
+    const radius = survivor.width / 2;
+
+    // Outer rescue beacon circle
+    ctx.fillStyle = "#0284c7";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    // High-contrast white border ring
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Simple person silhouette inside the marker (head + shoulders/torso)
+    ctx.fillStyle = "#fde047";
+    ctx.beginPath();
+    ctx.arc(centerX, centerY - 5, 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(centerX, centerY + 6, 7, Math.PI, 0);
+    ctx.fill();
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 8. Draw Drone
 // ----------------------------------------------------------------------------
 function drawDrone(ctx) {
   const { x, y, width, height } = gameState.drone;
@@ -402,7 +503,7 @@ function drawDrone(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 7. Draw HUD (Top Bar)
+// 9. Draw HUD (Top Bar)
 // ----------------------------------------------------------------------------
 function drawHUD(ctx) {
   const { level, score, timer, survivorsFound, totalSurvivors } = gameState.hud;
@@ -434,7 +535,7 @@ function drawHUD(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Main Render Loop
+// 10. Main Render Loop
 // ----------------------------------------------------------------------------
 function startRenderLoop(ctx) {
   let lastTimestamp = 0;
@@ -452,6 +553,7 @@ function startRenderLoop(ctx) {
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     drawBackground(ctx);
+    drawSurvivors(ctx);
     drawDrone(ctx);
     drawHUD(ctx);
 
@@ -462,12 +564,13 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 4 Game Scene, Controls & Boundary Foundation
+// Initialize Phase 5 Game Scene, Controls & Survivor System
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   constrainDroneToPlayableArea(gameState.drone, gameState.playableArea);
+  createSurvivors();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 4 initialized.");
+  console.log("Emergency Drone Phase 5 initialized with survivors.");
 }
