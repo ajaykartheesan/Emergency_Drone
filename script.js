@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 11: Level 2
+// Emergency Drone - Phase 12: Reusable Hazard System
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -21,6 +21,11 @@ const LEVELS = {
       { x: 280, y: 220 },
       { x: 520, y: 360 },
       { x: 616, y: 220 }
+    ],
+    // Visual hazard positions for Level 1 (reusable across levels; no collision yet)
+    hazardPositions: [
+      { x: 382, y: 268 },
+      { x: 224, y: 404 }
     ]
   },
 
@@ -35,6 +40,12 @@ const LEVELS = {
       { x: 668, y: 216 },
       { x: 536, y: 492 },
       { x: 256, y: 320 }
+    ],
+    // Separate hazard arrangement for Level 2 (visual only in Phase 12)
+    hazardPositions: [
+      { x: 364, y: 304 },
+      { x: 540, y: 206 },
+      { x: 212, y: 184 }
     ]
   }
 };
@@ -103,6 +114,9 @@ const gameState = {
 
   // Array holding survivor objects in the current scene
   survivors: [],
+
+  // Array holding reusable hazard objects ({ x, y, width, height, active })
+  hazards: [],
 
   // Simple static environmental elements placed around the outer areas
   // so the central search field stays open for survivor placement
@@ -277,18 +291,28 @@ function checkRectCollision(rectA, rectB) {
 // ----------------------------------------------------------------------------
 
 /**
+ * Clamps a rectangular entity's top-left (x, y) inside the playable area
+ * so spawned survivors and hazards always stay completely inside the canvas.
+ */
+function clampEntityToPlayableArea(x, y, width, height) {
+  const area = gameState.playableArea;
+  return {
+    x: Math.max(area.x, Math.min(area.x + area.width - width, x)),
+    y: Math.max(area.y, Math.min(area.y + area.height - height, y))
+  };
+}
+
+/**
  * Factory function returning a reusable survivor data object.
  * Clamps initial coordinates inside the playable area so survivors
  * can never spawn outside the game screen.
  */
 function createSurvivor(x, y, width = 28, height = 28) {
-  const area = gameState.playableArea;
-  const clampedX = Math.max(area.x, Math.min(area.x + area.width - width, x));
-  const clampedY = Math.max(area.y, Math.min(area.y + area.height - height, y));
+  const pos = clampEntityToPlayableArea(x, y, width, height);
 
   return {
-    x: clampedX,
-    y: clampedY,
+    x: pos.x,
+    y: pos.y,
     width,
     height,
     active: true
@@ -393,13 +417,73 @@ function startCountdownTimer() {
 }
 
 // ----------------------------------------------------------------------------
-// 7. Level Setup (Level 1 & Level 2)
+// 7. Reusable Hazard System (Visual Obstacles Only - No Collision Yet)
+// ----------------------------------------------------------------------------
+
+/**
+ * Factory function returning a reusable hazard object with
+ * x, y, width, height, and active state, clamped inside the playable area.
+ */
+function createHazard(x, y, width = 36, height = 36) {
+  const pos = clampEntityToPlayableArea(x, y, width, height);
+
+  return {
+    x: pos.x,
+    y: pos.y,
+    width,
+    height,
+    active: true
+  };
+}
+
+/**
+ * Initializes gameState.hazards from a level's hazard configuration array.
+ * Ensures hazards stay inside the playable canvas and do not overlap the
+ * drone's starting position, static obstacles, survivors, or each other.
+ */
+function initializeHazards(hazardConfigs = []) {
+  const created = [];
+
+  for (const cfg of hazardConfigs) {
+    const candidate = createHazard(
+      cfg.x,
+      cfg.y,
+      cfg.width || 36,
+      cfg.height || 36
+    );
+
+    const overlapsDroneStart = checkRectCollision(candidate, gameState.drone);
+    const overlapsObstacle = gameState.obstacles.some((obstacle) =>
+      checkRectCollision(candidate, obstacle)
+    );
+    const overlapsSurvivor = gameState.survivors.some((survivor) =>
+      checkRectCollision(candidate, survivor)
+    );
+    const overlapsHazard = created.some((existing) =>
+      checkRectCollision(candidate, existing)
+    );
+
+    if (
+      !overlapsDroneStart &&
+      !overlapsObstacle &&
+      !overlapsSurvivor &&
+      !overlapsHazard
+    ) {
+      created.push(candidate);
+    }
+  }
+
+  gameState.hazards = created;
+}
+
+// ----------------------------------------------------------------------------
+// 8. Level Setup (Level 1 & Level 2)
 // ----------------------------------------------------------------------------
 
 /**
  * Shared level initializer that configures a clean starting state for any
  * level defined in LEVELS (currently 1 and 2) while reusing the single
- * timer, survivor, movement, and HUD systems.
+ * timer, survivor, hazard, movement, and HUD systems.
  */
 function initializeLevel(levelNumber) {
   const levelConfig = LEVELS[levelNumber];
@@ -422,6 +506,8 @@ function initializeLevel(levelNumber) {
   createSurvivors(levelConfig.survivorPositions);
   gameState.hud.totalSurvivors = gameState.survivors.length;
 
+  initializeHazards(levelConfig.hazardPositions || []);
+
   startCountdownTimer();
 }
 
@@ -440,7 +526,7 @@ function initializeLevel2() {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Draw Background & Emergency Environment
+// 9. Draw Background & Emergency Environment
 // ----------------------------------------------------------------------------
 function drawBackground(ctx) {
   const area = gameState.playableArea;
@@ -554,7 +640,50 @@ function drawBackground(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 9. Draw Survivors
+// 10. Draw Hazards
+// ----------------------------------------------------------------------------
+
+/**
+ * Draws every active hazard using simple red/yellow warning shapes
+ * (crimson square + yellow border + warning triangle) so hazards look clearly
+ * distinct from the blue circular survivor markers and orange drone.
+ */
+function drawHazards(ctx) {
+  for (const hazard of gameState.hazards) {
+    if (!hazard.active) {
+      continue;
+    }
+
+    const { x, y, width, height } = hazard;
+    const centerX = x + width / 2;
+
+    // Crimson danger block
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(x, y, width, height);
+
+    // High-contrast warning yellow border
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(x, y, width, height);
+
+    // Inner warning triangle
+    ctx.fillStyle = "#fef08a";
+    ctx.beginPath();
+    ctx.moveTo(centerX, y + 6);
+    ctx.lineTo(x + width - 7, y + height - 7);
+    ctx.lineTo(x + 7, y + height - 7);
+    ctx.closePath();
+    ctx.fill();
+
+    // Exclamation mark centered inside the warning triangle
+    ctx.fillStyle = "#991b1b";
+    ctx.fillRect(centerX - 1.5, y + height * 0.38, 3, height * 0.23);
+    ctx.fillRect(centerX - 1.5, y + height * 0.67, 3, Math.max(3, height * 0.08));
+  }
+}
+
+// ----------------------------------------------------------------------------
+// 11. Draw Survivors
 // ----------------------------------------------------------------------------
 
 /**
@@ -596,7 +725,7 @@ function drawSurvivors(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 10. Draw Drone
+// 12. Draw Drone
 // ----------------------------------------------------------------------------
 function drawDrone(ctx) {
   const { x, y, width, height } = gameState.drone;
@@ -662,7 +791,7 @@ function drawDrone(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 11. Draw HUD (Top Bar)
+// 13. Draw HUD (Top Bar)
 // ----------------------------------------------------------------------------
 
 /**
@@ -756,7 +885,7 @@ function drawHUD(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 12. Main Render Loop
+// 14. Main Render Loop
 // ----------------------------------------------------------------------------
 function startRenderLoop(ctx) {
   let lastTimestamp = 0;
@@ -775,6 +904,7 @@ function startRenderLoop(ctx) {
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     drawBackground(ctx);
+    drawHazards(ctx);
     drawSurvivors(ctx);
     drawDrone(ctx);
     drawHUD(ctx);
@@ -786,12 +916,12 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 11 Game Scene (Starts on Level 1; Level 2 ready via initializeLevel2)
+// Initialize Phase 12 Game Scene (With Reusable Hazard System)
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   initializeLevel1();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 11 initialized (Level 1 active, Level 2 ready).");
+  console.log("Emergency Drone Phase 12 initialized with reusable hazard system.");
 }
