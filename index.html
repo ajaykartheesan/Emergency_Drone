@@ -8,6 +8,11 @@
 </head>
 <body>
   <main class="game-container">
+    <header class="game-header">
+      <h1 class="game-title">Emergency Drone</h1>
+      <p class="game-subtitle">Locate and rescue all survivors across 5 sectors before time runs out.</p>
+    </header>
+
     <div class="canvas-wrapper">
       <canvas id="gameCanvas" width="800" height="600" aria-label="Emergency Drone game canvas">
         Your browser does not support the HTML5 canvas element.
@@ -16,13 +21,19 @@
       <!-- Win / Game Over overlay (hidden during active gameplay) -->
       <div id="endScreenOverlay" class="end-overlay" hidden>
         <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="endScreenTitle">
-          <h1 id="endScreenTitle" class="end-title">GAME OVER</h1>
+          <h2 id="endScreenTitle" class="end-title">GAME OVER</h2>
           <p id="endScreenSubtitle" class="end-subtitle">TIME UP</p>
           <p id="endScreenScore" class="end-score">Final Score: 0</p>
           <button id="restartButton" class="restart-btn" type="button">RESTART</button>
         </div>
       </div>
     </div>
+
+    <footer class="controls-bar" aria-label="Game controls and objective">
+      <span class="control-item"><strong>Move:</strong> Arrow Keys / WASD</span>
+      <span class="control-item"><span class="legend-dot survivor-dot" aria-hidden="true"></span><strong>Rescue Survivors:</strong> +10 pts (all to advance)</span>
+      <span class="control-item"><span class="legend-dot hazard-dot" aria-hidden="true"></span><strong>Avoid Hazards:</strong> Solid obstacles</span>
+    </footer>
   </main>
 
   <script src="script.js"></script>

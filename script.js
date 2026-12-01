@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 18: Win/Lose & Restart System
+// Emergency Drone (G0985)
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -680,10 +680,12 @@ function updateEndScreenOverlay() {
     card.classList.toggle("is-lose", !isWin);
   }
   if (titleEl) {
-    titleEl.textContent = isWin ? "YOU WIN!" : "GAME OVER";
+    titleEl.textContent = isWin ? "MISSION COMPLETE" : "GAME OVER";
   }
   if (subtitleEl) {
-    subtitleEl.textContent = isWin ? "GAME COMPLETED" : "TIME UP";
+    subtitleEl.textContent = isWin
+      ? "YOU WIN — ALL 5 SECTORS CLEARED"
+      : "TIME UP — MISSION FAILED";
   }
   if (scoreEl) {
     scoreEl.textContent = `Final Score: ${gameState.hud.score}`;
@@ -780,38 +782,10 @@ function initializeLevel(levelNumber, resetScore = true) {
 }
 
 /**
- * Initializes Level 1 with its preserved 4-survivor layout.
+ * Initializes Level 1 with its 4-survivor layout.
  */
 function initializeLevel1() {
   initializeLevel(1);
-}
-
-/**
- * Initializes Level 2 with its separate 6-survivor outer-sector layout.
- */
-function initializeLevel2() {
-  initializeLevel(2);
-}
-
-/**
- * Initializes Level 3 with its separate 7-survivor and 7-hazard layout.
- */
-function initializeLevel3() {
-  initializeLevel(3);
-}
-
-/**
- * Initializes Level 4 with its separate 8-survivor and 9-hazard layout.
- */
-function initializeLevel4() {
-  initializeLevel(4);
-}
-
-/**
- * Initializes Level 5 with its separate 9-survivor and 11-hazard gauntlet layout.
- */
-function initializeLevel5() {
-  initializeLevel(5);
 }
 
 // ----------------------------------------------------------------------------
@@ -1102,28 +1076,26 @@ function drawHUDBox(ctx, x, y, width, height, label, style) {
 }
 
 /**
- * Draws the top HUD panel displaying LEVEL, SCORE, and TIME in consistent boxes.
+ * Draws the top HUD bar displaying LEVEL, SURVIVORS, SCORE, and TIME.
  * Positioned in the dedicated top HUD strip (y: 0..HUD_HEIGHT) so it remains
  * visible at all times without covering the playable area or drone.
  * When remaining time is 10 seconds or less, the TIME panel switches to a
  * high-contrast warning style (with a gentle pulse while counting down).
  */
 function drawHUD(ctx) {
-  const { level, score, timer } = gameState.hud;
+  const { level, score, timer, survivorsFound, totalSurvivors } = gameState.hud;
   const isLowTime = timer <= LOW_TIME_THRESHOLD;
   // Alternate emphasis state roughly twice per second while time is 1..10s
   const pulseOn = isLowTime && timer > 0 && Math.floor(Date.now() / 450) % 2 === 0;
 
-  // Semi-transparent dark HUD panel distinct from the game terrain
-  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+  // Dark HUD panel distinct from the game terrain
+  ctx.fillStyle = "rgba(15, 23, 42, 0.94)";
   ctx.fillRect(0, 0, GAME_WIDTH, HUD_HEIGHT);
 
   // Crisp bottom accent border separating HUD from the playable zone
   ctx.fillStyle = "#f97316";
   ctx.fillRect(0, HUD_HEIGHT - 3, GAME_WIDTH, 3);
 
-  // Shared box geometry and default style for LEVEL, SCORE, and TIME
-  const boxWidth = 176;
   const boxHeight = 36;
   const boxY = 8;
   const defaultStyle = {
@@ -1131,7 +1103,7 @@ function drawHUD(ctx) {
     border: "#38bdf8",
     borderWidth: 1.5,
     textColor: "#f8fafc",
-    font: "bold 18px system-ui, sans-serif"
+    font: "bold 16px system-ui, sans-serif"
   };
 
   const levelStyle = {
@@ -1142,31 +1114,40 @@ function drawHUD(ctx) {
     font: defaultStyle.font
   };
 
+  const survivorStyle = {
+    bg: defaultStyle.bg,
+    border: "#0ea5e9",
+    borderWidth: defaultStyle.borderWidth,
+    textColor: "#e0f2fe",
+    font: defaultStyle.font
+  };
+
   const lowTimeStyle = {
     bg: pulseOn ? "rgba(185, 28, 28, 0.96)" : "rgba(127, 29, 29, 0.96)",
     border: pulseOn ? "#fca5a5" : "#ef4444",
     borderWidth: 2.5,
     textColor: pulseOn ? "#fef08a" : "#ffffff",
     font: pulseOn
-      ? "bold 20px system-ui, sans-serif"
-      : "bold 18px system-ui, sans-serif"
+      ? "bold 18px system-ui, sans-serif"
+      : "bold 16px system-ui, sans-serif"
   };
 
-  drawHUDBox(ctx, 20, boxY, boxWidth, boxHeight, `LEVEL: ${level}`, levelStyle);
+  drawHUDBox(ctx, 16, boxY, 164, boxHeight, `LEVEL: ${level} / ${MAX_LEVEL}`, levelStyle);
   drawHUDBox(
     ctx,
-    (GAME_WIDTH - boxWidth) / 2,
+    196,
     boxY,
-    boxWidth,
+    192,
     boxHeight,
-    `SCORE: ${score}`,
-    defaultStyle
+    `SURVIVORS: ${survivorsFound} / ${totalSurvivors}`,
+    survivorStyle
   );
+  drawHUDBox(ctx, 404, boxY, 180, boxHeight, `SCORE: ${score}`, defaultStyle);
   drawHUDBox(
     ctx,
-    GAME_WIDTH - boxWidth - 20,
+    600,
     boxY,
-    boxWidth,
+    184,
     boxHeight,
     `TIME: ${timer}`,
     isLowTime ? lowTimeStyle : defaultStyle
@@ -1206,7 +1187,7 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 18 Game Scene (Levels 1-5, Progression, Win/Lose & Restart)
+// Game Initialization
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
@@ -1214,5 +1195,4 @@ if (initialized) {
   initializeLevel1();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 18 initialized with progression, win/lose, and restart.");
 }
