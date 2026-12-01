@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 9: HUD Visual Design & Readability
+// Emergency Drone - Phase 10: Level 1 Gameplay
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -9,6 +9,21 @@ const HUD_HEIGHT = 56;
 const POINTS_PER_SURVIVOR = 10;
 const INITIAL_TIME_SECONDS = 60;
 const LOW_TIME_THRESHOLD = 10;
+
+// Level data separated from general game logic so future levels can be added easily
+const LEVELS = {
+  1: {
+    levelNumber: 1,
+    droneStart: { x: 376, y: 486 },
+    // Fixed, well-separated survivor positions for Level 1 (clear of drone start & obstacles)
+    survivorPositions: [
+      { x: 84, y: 210 },
+      { x: 280, y: 220 },
+      { x: 520, y: 360 },
+      { x: 616, y: 220 }
+    ]
+  }
+};
 
 // ----------------------------------------------------------------------------
 // 1. Canvas Initialization
@@ -37,6 +52,8 @@ function initCanvas() {
 // 2. Game State
 // ----------------------------------------------------------------------------
 const gameState = {
+  currentLevel: 1,
+
   playableArea: {
     x: 16,
     y: HUD_HEIGHT + 16,
@@ -44,14 +61,13 @@ const gameState = {
     height: GAME_HEIGHT - HUD_HEIGHT - 32
   },
 
-  // HUD state: score starts at 0 and timer starts at 60 seconds;
-  // level and survivorsFound remain static placeholders for later phases
+  // HUD state initialized by initializeLevel1()
   hud: {
     level: 1,
     score: 0,
     timer: INITIAL_TIME_SECONDS,
     survivorsFound: 0,
-    totalSurvivors: 3
+    totalSurvivors: 0
   },
 
   // Drone state with position, size, and movement speed (pixels per second)
@@ -252,17 +268,11 @@ function createSurvivor(x, y, width = 28, height = 28) {
 }
 
 /**
- * Populates gameState.survivors with multiple survivors at valid positions.
+ * Populates gameState.survivors from a list of positions (defaults to Level 1).
  * Reuses checkRectCollision() to ensure survivors do not overlap static
  * obstacles or each other when spawned.
  */
-function createSurvivors() {
-  const spawnPositions = [
-    { x: 84, y: 210 },
-    { x: 280, y: 220 },
-    { x: 520, y: 360 }
-  ];
-
+function createSurvivors(spawnPositions = LEVELS[1].survivorPositions) {
   const created = [];
 
   for (const pos of spawnPositions) {
@@ -355,7 +365,34 @@ function startCountdownTimer() {
 }
 
 // ----------------------------------------------------------------------------
-// 7. Draw Background & Emergency Environment
+// 7. Level 1 Setup
+// ----------------------------------------------------------------------------
+
+/**
+ * Initializes the Level 1 gameplay state using LEVELS[1]:
+ * - Sets currentLevel and HUD level to 1
+ * - Resets score to 0
+ * - Places the drone at Level 1's starting position inside bounds
+ * - Spawns Level 1's fixed set of active survivors
+ */
+function initializeLevel1() {
+  const levelConfig = LEVELS[1];
+
+  gameState.currentLevel = levelConfig.levelNumber;
+  gameState.hud.level = levelConfig.levelNumber;
+  gameState.hud.score = 0;
+  gameState.hud.survivorsFound = 0;
+
+  gameState.drone.x = levelConfig.droneStart.x;
+  gameState.drone.y = levelConfig.droneStart.y;
+  constrainDroneToPlayableArea(gameState.drone, gameState.playableArea);
+
+  createSurvivors(levelConfig.survivorPositions);
+  gameState.hud.totalSurvivors = gameState.survivors.length;
+}
+
+// ----------------------------------------------------------------------------
+// 8. Draw Background & Emergency Environment
 // ----------------------------------------------------------------------------
 function drawBackground(ctx) {
   const area = gameState.playableArea;
@@ -469,7 +506,7 @@ function drawBackground(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Draw Survivors
+// 9. Draw Survivors
 // ----------------------------------------------------------------------------
 
 /**
@@ -511,7 +548,7 @@ function drawSurvivors(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 9. Draw Drone
+// 10. Draw Drone
 // ----------------------------------------------------------------------------
 function drawDrone(ctx) {
   const { x, y, width, height } = gameState.drone;
@@ -577,11 +614,11 @@ function drawDrone(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 10. Draw HUD (Top Bar)
+// 11. Draw HUD (Top Bar)
 // ----------------------------------------------------------------------------
 
 /**
- * Draws an individual HUD stat box so SCORE and TIME share consistent styling.
+ * Draws an individual HUD stat box so LEVEL, SCORE, and TIME share consistent styling.
  */
 function drawHUDBox(ctx, x, y, width, height, label, style) {
   ctx.fillStyle = style.bg;
@@ -599,14 +636,14 @@ function drawHUDBox(ctx, x, y, width, height, label, style) {
 }
 
 /**
- * Draws the top HUD panel with visually consistent SCORE and TIME boxes.
+ * Draws the top HUD panel displaying LEVEL, SCORE, and TIME in consistent boxes.
  * Positioned in the dedicated top HUD strip (y: 0..HUD_HEIGHT) so it remains
  * visible at all times without covering the playable area or drone.
  * When remaining time is 10 seconds or less, the TIME panel switches to a
  * high-contrast warning style (with a gentle pulse while counting down).
  */
 function drawHUD(ctx) {
-  const { score, timer } = gameState.hud;
+  const { level, score, timer } = gameState.hud;
   const isLowTime = timer <= LOW_TIME_THRESHOLD;
   // Alternate emphasis state roughly twice per second while time is 1..10s
   const pulseOn = isLowTime && timer > 0 && Math.floor(Date.now() / 450) % 2 === 0;
@@ -619,14 +656,7 @@ function drawHUD(ctx) {
   ctx.fillStyle = "#f97316";
   ctx.fillRect(0, HUD_HEIGHT - 3, GAME_WIDTH, 3);
 
-  // Subtle centered game label for visual balance
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "bold 13px system-ui, sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("EMERGENCY DRONE", GAME_WIDTH / 2, (HUD_HEIGHT - 3) / 2);
-
-  // Shared box geometry and default style for SCORE and TIME
+  // Shared box geometry and default style for LEVEL, SCORE, and TIME
   const boxWidth = 176;
   const boxHeight = 36;
   const boxY = 8;
@@ -636,6 +666,14 @@ function drawHUD(ctx) {
     borderWidth: 1.5,
     textColor: "#f8fafc",
     font: "bold 18px system-ui, sans-serif"
+  };
+
+  const levelStyle = {
+    bg: defaultStyle.bg,
+    border: "#f97316",
+    borderWidth: defaultStyle.borderWidth,
+    textColor: defaultStyle.textColor,
+    font: defaultStyle.font
   };
 
   const lowTimeStyle = {
@@ -648,7 +686,16 @@ function drawHUD(ctx) {
       : "bold 18px system-ui, sans-serif"
   };
 
-  drawHUDBox(ctx, 20, boxY, boxWidth, boxHeight, `SCORE: ${score}`, defaultStyle);
+  drawHUDBox(ctx, 20, boxY, boxWidth, boxHeight, `LEVEL: ${level}`, levelStyle);
+  drawHUDBox(
+    ctx,
+    (GAME_WIDTH - boxWidth) / 2,
+    boxY,
+    boxWidth,
+    boxHeight,
+    `SCORE: ${score}`,
+    defaultStyle
+  );
   drawHUDBox(
     ctx,
     GAME_WIDTH - boxWidth - 20,
@@ -661,7 +708,7 @@ function drawHUD(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 11. Main Render Loop
+// 12. Main Render Loop
 // ----------------------------------------------------------------------------
 function startRenderLoop(ctx) {
   let lastTimestamp = 0;
@@ -691,14 +738,13 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 9 Game Scene, Controls, Survivor Rescue, Score, Timer & HUD
+// Initialize Phase 10 Game Scene & Level 1 Gameplay
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
-  constrainDroneToPlayableArea(gameState.drone, gameState.playableArea);
-  createSurvivors();
+  initializeLevel1();
   initControls();
   startCountdownTimer();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 9 initialized with enhanced HUD.");
+  console.log("Emergency Drone Phase 10 initialized on Level 1.");
 }
