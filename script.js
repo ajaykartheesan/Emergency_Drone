@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 3: Drone Movement
+// Emergency Drone - Phase 4: Drone Boundary & Collision Foundation
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -31,7 +31,7 @@ function initCanvas() {
 }
 
 // ----------------------------------------------------------------------------
-// 2. Game State (Static placeholders for Phase 2)
+// 2. Game State
 // ----------------------------------------------------------------------------
 const gameState = {
   playableArea: {
@@ -140,9 +140,9 @@ function initControls() {
   });
 }
 
-// Updates drone position smoothly using deltaTime and keeps it inside bounds
+// Updates drone position smoothly using deltaTime and enforces boundaries
 function updateDroneMovement(deltaTime) {
-  const { drone, input, playableArea } = gameState;
+  const { drone, input } = gameState;
 
   let moveX = 0;
   let moveY = 0;
@@ -168,18 +168,61 @@ function updateDroneMovement(deltaTime) {
   drone.x += moveX * drone.speed * deltaTime;
   drone.y += moveY * drone.speed * deltaTime;
 
-  // Clamp drone position within the playable game area boundaries
-  const minX = playableArea.x;
-  const maxX = playableArea.x + playableArea.width - drone.width;
-  const minY = playableArea.y;
-  const maxY = playableArea.y + playableArea.height - drone.height;
-
-  drone.x = Math.max(minX, Math.min(maxX, drone.x));
-  drone.y = Math.max(minY, Math.min(maxY, drone.y));
+  // Keep the entire drone inside the playable canvas area
+  constrainDroneToPlayableArea(drone, gameState.playableArea);
 }
 
 // ----------------------------------------------------------------------------
-// 4. Draw Background & Emergency Environment
+// 4. Boundary Enforcement & Reusable AABB Collision Detection
+// ----------------------------------------------------------------------------
+
+/**
+ * Keeps the drone completely inside the playable area boundaries.
+ * Subtracts the drone's actual width and height from the right and bottom
+ * edges so no part of the drone sprite can extend past any edge.
+ */
+function constrainDroneToPlayableArea(drone, area) {
+  const minX = area.x;
+  const maxX = area.x + area.width - drone.width;
+  const minY = area.y;
+  const maxY = area.y + area.height - drone.height;
+
+  // Left and right edge clamping
+  if (drone.x < minX) {
+    drone.x = minX;
+  } else if (drone.x > maxX) {
+    drone.x = maxX;
+  }
+
+  // Top and bottom edge clamping
+  if (drone.y < minY) {
+    drone.y = minY;
+  } else if (drone.y > maxY) {
+    drone.y = maxY;
+  }
+}
+
+/**
+ * Reusable Axis-Aligned Bounding Box (AABB) collision detection function.
+ * Returns true if two rectangular objects overlap, false otherwise.
+ * Expects each object to provide { x, y, width, height }.
+ * Ready for future checks: drone vs survivor, drone vs hazard, and other objects.
+ */
+function checkRectCollision(rectA, rectB) {
+  if (!rectA || !rectB) {
+    return false;
+  }
+
+  return (
+    rectA.x < rectB.x + rectB.width &&
+    rectA.x + rectA.width > rectB.x &&
+    rectA.y < rectB.y + rectB.height &&
+    rectA.y + rectA.height > rectB.y
+  );
+}
+
+// ----------------------------------------------------------------------------
+// 5. Draw Background & Emergency Environment
 // ----------------------------------------------------------------------------
 function drawBackground(ctx) {
   const area = gameState.playableArea;
@@ -293,14 +336,16 @@ function drawBackground(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 5. Draw Drone
+// 6. Draw Drone
 // ----------------------------------------------------------------------------
 function drawDrone(ctx) {
   const { x, y, width, height } = gameState.drone;
   const centerX = x + width / 2;
   const centerY = y + height / 2;
-  const armOffset = width * 0.34;
-  const rotorRadius = width * 0.19;
+  // Keep armOffset + rotorRadius <= 0.47 * width so the full visual sprite
+  // fits strictly inside the drone's (x, y, width, height) bounding box
+  const armOffset = width * 0.3;
+  const rotorRadius = width * 0.17;
 
   // Drone diagonal arms
   ctx.strokeStyle = "#1e293b";
@@ -357,7 +402,7 @@ function drawDrone(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 6. Draw HUD (Top Bar)
+// 7. Draw HUD (Top Bar)
 // ----------------------------------------------------------------------------
 function drawHUD(ctx) {
   const { level, score, timer, survivorsFound, totalSurvivors } = gameState.hud;
@@ -389,7 +434,7 @@ function drawHUD(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 7. Main Render Loop
+// 8. Main Render Loop
 // ----------------------------------------------------------------------------
 function startRenderLoop(ctx) {
   let lastTimestamp = 0;
@@ -417,11 +462,12 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 3 Game Scene & Controls
+// Initialize Phase 4 Game Scene, Controls & Boundary Foundation
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
+  constrainDroneToPlayableArea(gameState.drone, gameState.playableArea);
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 3 initialized with drone movement.");
+  console.log("Emergency Drone Phase 4 initialized.");
 }
