@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 10: Level 1 Gameplay
+// Emergency Drone - Phase 11: Level 2
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -21,6 +21,20 @@ const LEVELS = {
       { x: 280, y: 220 },
       { x: 520, y: 360 },
       { x: 616, y: 220 }
+    ]
+  },
+
+  2: {
+    levelNumber: 2,
+    droneStart: { x: 376, y: 486 },
+    // Separate Level 2 arrangement: 6 survivors spread farther toward outer sectors
+    survivorPositions: [
+      { x: 44, y: 204 },
+      { x: 108, y: 404 },
+      { x: 386, y: 112 },
+      { x: 668, y: 216 },
+      { x: 536, y: 492 },
+      { x: 256, y: 320 }
     ]
   }
 };
@@ -140,9 +154,28 @@ function setMovementKey(key, isPressed) {
   }
 }
 
-// Registers keyboard listeners for responsive movement
+// Clears directional movement flags (used on blur and level initialization)
+function resetInputState() {
+  gameState.input.up = false;
+  gameState.input.down = false;
+  gameState.input.left = false;
+  gameState.input.right = false;
+}
+
+// Registers keyboard listeners for movement and the temporary Level 2 shortcut
 function initControls() {
   window.addEventListener("keydown", (event) => {
+    // Temporary development/testing shortcut: press L to start Level 2 directly
+    if (!event.repeat && (event.key === "l" || event.key === "L")) {
+      initializeLevel2();
+      return;
+    }
+
+    if (!event.repeat && event.key === "1") {
+      initializeLevel1();
+      return;
+    }
+
     const handled = setMovementKey(event.key, true);
     // Prevent page scrolling when using Arrow keys
     if (handled && event.key.startsWith("Arrow")) {
@@ -155,12 +188,7 @@ function initControls() {
   });
 
   // Reset held keys if the browser window loses focus
-  window.addEventListener("blur", () => {
-    gameState.input.up = false;
-    gameState.input.down = false;
-    gameState.input.left = false;
-    gameState.input.right = false;
-  });
+  window.addEventListener("blur", resetInputState);
 }
 
 // Updates drone position smoothly using deltaTime and enforces boundaries
@@ -365,23 +393,27 @@ function startCountdownTimer() {
 }
 
 // ----------------------------------------------------------------------------
-// 7. Level 1 Setup
+// 7. Level Setup (Level 1 & Level 2)
 // ----------------------------------------------------------------------------
 
 /**
- * Initializes the Level 1 gameplay state using LEVELS[1]:
- * - Sets currentLevel and HUD level to 1
- * - Resets score to 0
- * - Places the drone at Level 1's starting position inside bounds
- * - Spawns Level 1's fixed set of active survivors
+ * Shared level initializer that configures a clean starting state for any
+ * level defined in LEVELS (currently 1 and 2) while reusing the single
+ * timer, survivor, movement, and HUD systems.
  */
-function initializeLevel1() {
-  const levelConfig = LEVELS[1];
+function initializeLevel(levelNumber) {
+  const levelConfig = LEVELS[levelNumber];
+  if (!levelConfig) {
+    console.error(`Level ${levelNumber} configuration does not exist.`);
+    return;
+  }
 
   gameState.currentLevel = levelConfig.levelNumber;
   gameState.hud.level = levelConfig.levelNumber;
   gameState.hud.score = 0;
   gameState.hud.survivorsFound = 0;
+
+  resetInputState();
 
   gameState.drone.x = levelConfig.droneStart.x;
   gameState.drone.y = levelConfig.droneStart.y;
@@ -389,6 +421,22 @@ function initializeLevel1() {
 
   createSurvivors(levelConfig.survivorPositions);
   gameState.hud.totalSurvivors = gameState.survivors.length;
+
+  startCountdownTimer();
+}
+
+/**
+ * Initializes Level 1 with its preserved 4-survivor layout.
+ */
+function initializeLevel1() {
+  initializeLevel(1);
+}
+
+/**
+ * Initializes Level 2 with its separate 6-survivor outer-sector layout.
+ */
+function initializeLevel2() {
+  initializeLevel(2);
 }
 
 // ----------------------------------------------------------------------------
@@ -738,13 +786,12 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 10 Game Scene & Level 1 Gameplay
+// Initialize Phase 11 Game Scene (Starts on Level 1; Level 2 ready via initializeLevel2)
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   initializeLevel1();
   initControls();
-  startCountdownTimer();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 10 initialized on Level 1.");
+  console.log("Emergency Drone Phase 11 initialized (Level 1 active, Level 2 ready).");
 }
