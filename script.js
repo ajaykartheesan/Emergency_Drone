@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 2: Basic Game Scene
+// Emergency Drone - Phase 3: Drone Movement
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -50,12 +50,21 @@ const gameState = {
     totalSurvivors: 3
   },
 
-  // Placeholder drone object with required position and size properties
+  // Drone state with position, size, and movement speed (pixels per second)
   drone: {
     x: 376,
     y: 486,
     width: 48,
-    height: 48
+    height: 48,
+    speed: 220
+  },
+
+  // Tracks currently held movement keys for smooth continuous motion
+  input: {
+    up: false,
+    down: false,
+    left: false,
+    right: false
   },
 
   // Simple static environmental elements placed around the outer areas
@@ -77,7 +86,100 @@ const gameState = {
 };
 
 // ----------------------------------------------------------------------------
-// 3. Draw Background & Emergency Environment
+// 3. Keyboard Input Handling & Drone Movement
+// ----------------------------------------------------------------------------
+
+// Maps WASD and Arrow keys to directional flags in gameState.input
+function setMovementKey(key, isPressed) {
+  switch (key) {
+    case "w":
+    case "W":
+    case "ArrowUp":
+      gameState.input.up = isPressed;
+      return true;
+    case "s":
+    case "S":
+    case "ArrowDown":
+      gameState.input.down = isPressed;
+      return true;
+    case "a":
+    case "A":
+    case "ArrowLeft":
+      gameState.input.left = isPressed;
+      return true;
+    case "d":
+    case "D":
+    case "ArrowRight":
+      gameState.input.right = isPressed;
+      return true;
+    default:
+      return false;
+  }
+}
+
+// Registers keyboard listeners for responsive movement
+function initControls() {
+  window.addEventListener("keydown", (event) => {
+    const handled = setMovementKey(event.key, true);
+    // Prevent page scrolling when using Arrow keys
+    if (handled && event.key.startsWith("Arrow")) {
+      event.preventDefault();
+    }
+  });
+
+  window.addEventListener("keyup", (event) => {
+    setMovementKey(event.key, false);
+  });
+
+  // Reset held keys if the browser window loses focus
+  window.addEventListener("blur", () => {
+    gameState.input.up = false;
+    gameState.input.down = false;
+    gameState.input.left = false;
+    gameState.input.right = false;
+  });
+}
+
+// Updates drone position smoothly using deltaTime and keeps it inside bounds
+function updateDroneMovement(deltaTime) {
+  const { drone, input, playableArea } = gameState;
+
+  let moveX = 0;
+  let moveY = 0;
+
+  if (input.left) moveX -= 1;
+  if (input.right) moveX += 1;
+  if (input.up) moveY -= 1;
+  if (input.down) moveY += 1;
+
+  // Skip position update when no movement key is held
+  if (moveX === 0 && moveY === 0) {
+    return;
+  }
+
+  // Normalize diagonal movement so speed remains consistent in all directions
+  if (moveX !== 0 && moveY !== 0) {
+    const inverseSqrt2 = 1 / Math.SQRT2;
+    moveX *= inverseSqrt2;
+    moveY *= inverseSqrt2;
+  }
+
+  // Apply velocity scaled by frame elapsed time
+  drone.x += moveX * drone.speed * deltaTime;
+  drone.y += moveY * drone.speed * deltaTime;
+
+  // Clamp drone position within the playable game area boundaries
+  const minX = playableArea.x;
+  const maxX = playableArea.x + playableArea.width - drone.width;
+  const minY = playableArea.y;
+  const maxY = playableArea.y + playableArea.height - drone.height;
+
+  drone.x = Math.max(minX, Math.min(maxX, drone.x));
+  drone.y = Math.max(minY, Math.min(maxY, drone.y));
+}
+
+// ----------------------------------------------------------------------------
+// 4. Draw Background & Emergency Environment
 // ----------------------------------------------------------------------------
 function drawBackground(ctx) {
   const area = gameState.playableArea;
@@ -191,7 +293,7 @@ function drawBackground(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 4. Draw Drone Placeholder
+// 5. Draw Drone
 // ----------------------------------------------------------------------------
 function drawDrone(ctx) {
   const { x, y, width, height } = gameState.drone;
@@ -255,7 +357,7 @@ function drawDrone(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 5. Draw HUD (Top Bar)
+// 6. Draw HUD (Top Bar)
 // ----------------------------------------------------------------------------
 function drawHUD(ctx) {
   const { level, score, timer, survivorsFound, totalSurvivors } = gameState.hud;
@@ -287,10 +389,21 @@ function drawHUD(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 6. Main Render Loop
+// 7. Main Render Loop
 // ----------------------------------------------------------------------------
 function startRenderLoop(ctx) {
-  function renderFrame() {
+  let lastTimestamp = 0;
+
+  function renderFrame(timestamp) {
+    // Calculate elapsed time in seconds (capped to avoid large jumps after tab switch)
+    const deltaTime = lastTimestamp
+      ? Math.min((timestamp - lastTimestamp) / 1000, 0.05)
+      : 0;
+    lastTimestamp = timestamp;
+
+    // Update drone movement before drawing the frame
+    updateDroneMovement(deltaTime);
+
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     drawBackground(ctx);
@@ -304,10 +417,11 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 2 Scene
+// Initialize Phase 3 Game Scene & Controls
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
+  initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 2 scene initialized.");
+  console.log("Emergency Drone Phase 3 initialized with drone movement.");
 }
