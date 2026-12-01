@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 14: Level 2 Gameplay & Difficulty
+// Emergency Drone - Phase 15: Level 3
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -49,6 +49,31 @@ const LEVELS = {
       { x: 212, y: 184, width: 44, height: 44 },
       { x: 468, y: 432, width: 44, height: 44 },
       { x: 152, y: 300, width: 44, height: 44 }
+    ]
+  },
+
+  3: {
+    levelNumber: 3,
+    droneStart: { x: 376, y: 486 },
+    // Separate Level 3 arrangement: 7 survivors requiring multi-route navigation
+    survivorPositions: [
+      { x: 148, y: 112 },
+      { x: 48, y: 408 },
+      { x: 288, y: 136 },
+      { x: 520, y: 168 },
+      { x: 716, y: 204 },
+      { x: 644, y: 380 },
+      { x: 432, y: 284 }
+    ],
+    // Separate Level 3 hazard layout: 7 solid 48x48 hazards forming tighter corridors
+    hazardPositions: [
+      { x: 268, y: 410, width: 48, height: 48 },
+      { x: 484, y: 392, width: 48, height: 48 },
+      { x: 356, y: 248, width: 48, height: 48 },
+      { x: 500, y: 256, width: 48, height: 48 },
+      { x: 184, y: 240, width: 48, height: 48 },
+      { x: 604, y: 176, width: 48, height: 48 },
+      { x: 368, y: 92, width: 48, height: 48 }
     ]
   }
 };
@@ -179,12 +204,18 @@ function resetInputState() {
   gameState.input.right = false;
 }
 
-// Registers keyboard listeners for movement and the temporary Level 2 shortcut
+// Registers keyboard listeners for movement and temporary level testing shortcuts
 function initControls() {
   window.addEventListener("keydown", (event) => {
     // Temporary development/testing shortcut: press L to start Level 2 directly
     if (!event.repeat && (event.key === "l" || event.key === "L")) {
       initializeLevel2();
+      return;
+    }
+
+    // Temporary development/testing shortcut: press 3 to start Level 3 directly
+    if (!event.repeat && event.key === "3") {
+      initializeLevel3();
       return;
     }
 
@@ -525,12 +556,12 @@ function checkHazardCollisions() {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Level Setup (Level 1 & Level 2)
+// 8. Level Setup (Level 1, Level 2 & Level 3)
 // ----------------------------------------------------------------------------
 
 /**
  * Shared level initializer that configures a clean starting state for any
- * level defined in LEVELS (currently 1 and 2) while reusing the single
+ * level defined in LEVELS (currently 1, 2, and 3) while reusing the single
  * timer, survivor, hazard, movement, and HUD systems.
  */
 function initializeLevel(levelNumber) {
@@ -571,6 +602,13 @@ function initializeLevel1() {
  */
 function initializeLevel2() {
   initializeLevel(2);
+}
+
+/**
+ * Initializes Level 3 with its separate 7-survivor and 7-hazard layout.
+ */
+function initializeLevel3() {
+  initializeLevel(3);
 }
 
 // ----------------------------------------------------------------------------
@@ -965,12 +1003,12 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 14 Game Scene (Level 1 Default, Press L to Test Level 2)
+// Initialize Phase 15 Game Scene (Level 1 Default; L = Level 2, 3 = Level 3)
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   initializeLevel1();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 14 initialized (Level 1 & Level 2 playable).");
+  console.log("Emergency Drone Phase 15 initialized (Levels 1-3 ready).");
 }
