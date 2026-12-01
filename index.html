@@ -8,9 +8,21 @@
 </head>
 <body>
   <main class="game-container">
-    <canvas id="gameCanvas" width="800" height="600" aria-label="Emergency Drone game canvas">
-      Your browser does not support the HTML5 canvas element.
-    </canvas>
+    <div class="canvas-wrapper">
+      <canvas id="gameCanvas" width="800" height="600" aria-label="Emergency Drone game canvas">
+        Your browser does not support the HTML5 canvas element.
+      </canvas>
+
+      <!-- Win / Game Over overlay (hidden during active gameplay) -->
+      <div id="endScreenOverlay" class="end-overlay" hidden>
+        <div class="end-card" role="dialog" aria-modal="true" aria-labelledby="endScreenTitle">
+          <h1 id="endScreenTitle" class="end-title">GAME OVER</h1>
+          <p id="endScreenSubtitle" class="end-subtitle">TIME UP</p>
+          <p id="endScreenScore" class="end-score">Final Score: 0</p>
+          <button id="restartButton" class="restart-btn" type="button">RESTART</button>
+        </div>
+      </div>
+    </div>
   </main>
 
   <script src="script.js"></script>

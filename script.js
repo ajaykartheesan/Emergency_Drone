@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 17: Level 5
+// Emergency Drone - Phase 18: Win/Lose & Restart System
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -9,6 +9,13 @@ const HUD_HEIGHT = 56;
 const POINTS_PER_SURVIVOR = 10;
 const INITIAL_TIME_SECONDS = 60;
 const LOW_TIME_THRESHOLD = 10;
+const MAX_LEVEL = 5;
+
+const GAME_STATUS = {
+  PLAYING: "playing",
+  GAME_OVER: "gameOver",
+  GAME_WON: "gameWon"
+};
 
 // Level data separated from general game logic so future levels can be added easily
 const LEVELS = {
@@ -165,6 +172,7 @@ function initCanvas() {
 // 2. Game State
 // ----------------------------------------------------------------------------
 const gameState = {
+  status: GAME_STATUS.PLAYING,
   currentLevel: 1,
 
   playableArea: {
@@ -296,6 +304,11 @@ function initControls() {
       return;
     }
 
+    // Block normal drone movement controls unless actively playing
+    if (gameState.status !== GAME_STATUS.PLAYING) {
+      return;
+    }
+
     const handled = setMovementKey(event.key, true);
     // Prevent page scrolling when using Arrow keys
     if (handled && event.key.startsWith("Arrow")) {
@@ -313,6 +326,10 @@ function initControls() {
 
 // Updates drone position smoothly using deltaTime and enforces boundaries
 function updateDroneMovement(deltaTime) {
+  if (gameState.status !== GAME_STATUS.PLAYING) {
+    return;
+  }
+
   const { drone, input } = gameState;
 
   let moveX = 0;
@@ -463,10 +480,16 @@ function awardSurvivorScore() {
 /**
  * Checks the drone against every active survivor using the reusable AABB
  * collision detector (works from any approach direction). When touched,
- * marks the survivor inactive so it disappears and cannot award points again.
+ * marks the survivor inactive so it disappears, awards +10 points once,
+ * and triggers level completion if all survivors in the level are rescued.
  */
 function checkSurvivorCollisions() {
+  if (gameState.status !== GAME_STATUS.PLAYING) {
+    return;
+  }
+
   const { drone, survivors } = gameState;
+  let rescuedThisFrame = false;
 
   for (const survivor of survivors) {
     // Skip survivors already marked inactive after a previous rescue;
@@ -478,8 +501,18 @@ function checkSurvivorCollisions() {
 
     if (checkRectCollision(drone, survivor)) {
       survivor.active = false;
+      gameState.hud.survivorsFound += 1;
       awardSurvivorScore();
+      rescuedThisFrame = true;
     }
+  }
+
+  if (
+    rescuedThisFrame &&
+    survivors.length > 0 &&
+    survivors.every((survivor) => !survivor.active)
+  ) {
+    handleLevelComplete();
   }
 }
 
@@ -502,22 +535,27 @@ function stopCountdownTimer() {
 
 /**
  * Starts the 60-second countdown timer when the game begins.
- * Decrements once per second and stops immediately at 0 so the remaining
- * time never becomes negative. Kept separate from drawHUD().
+ * Decrements once per second while playing and triggers Game Over if it hits 0
+ * before all survivors are rescued.
  */
 function startCountdownTimer() {
   stopCountdownTimer();
   gameState.hud.timer = INITIAL_TIME_SECONDS;
 
   countdownIntervalId = setInterval(() => {
+    if (gameState.status !== GAME_STATUS.PLAYING) {
+      return;
+    }
+
     if (gameState.hud.timer > 0) {
       gameState.hud.timer -= 1;
     }
 
-    // Stop the interval at 0 so the timer holds at 0 and never goes negative
+    // Stop at 0 and trigger Game Over if the level has not been completed
     if (gameState.hud.timer <= 0) {
       gameState.hud.timer = 0;
       stopCountdownTimer();
+      triggerGameOver();
     }
   }, 1000);
 }
@@ -613,6 +651,10 @@ function resolveSolidCollision(mover, target) {
  * left, or right, and keeps it constrained within the playable area.
  */
 function checkHazardCollisions() {
+  if (gameState.status !== GAME_STATUS.PLAYING) {
+    return;
+  }
+
   const { drone, hazards, playableArea } = gameState;
 
   for (const hazard of hazards) {
@@ -628,24 +670,117 @@ function checkHazardCollisions() {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Level Setup (Levels 1-5)
+// 8. Level Setup, Progression, Win/Lose & Restart System
 // ----------------------------------------------------------------------------
+
+/**
+ * Updates the HTML Win / Game Over overlay visibility and text based on gameState.status.
+ */
+function updateEndScreenOverlay() {
+  const overlay = document.getElementById("endScreenOverlay");
+  if (!overlay) {
+    return;
+  }
+
+  if (gameState.status === GAME_STATUS.PLAYING) {
+    overlay.hidden = true;
+    return;
+  }
+
+  const card = overlay.querySelector(".end-card");
+  const titleEl = document.getElementById("endScreenTitle");
+  const subtitleEl = document.getElementById("endScreenSubtitle");
+  const scoreEl = document.getElementById("endScreenScore");
+
+  const isWin = gameState.status === GAME_STATUS.GAME_WON;
+
+  if (card) {
+    card.classList.toggle("is-win", isWin);
+    card.classList.toggle("is-lose", !isWin);
+  }
+  if (titleEl) {
+    titleEl.textContent = isWin ? "YOU WIN!" : "GAME OVER";
+  }
+  if (subtitleEl) {
+    subtitleEl.textContent = isWin ? "GAME COMPLETED" : "TIME UP";
+  }
+  if (scoreEl) {
+    scoreEl.textContent = `Final Score: ${gameState.hud.score}`;
+  }
+
+  overlay.hidden = false;
+}
+
+/**
+ * Wires the Restart button click listener once at startup.
+ */
+function initEndScreenControls() {
+  const restartButton = document.getElementById("restartButton");
+  if (restartButton) {
+    restartButton.addEventListener("click", restartGame);
+  }
+}
+
+/**
+ * Transitions the game into the Win state after Level 5 is completed.
+ */
+function triggerGameWon() {
+  gameState.status = GAME_STATUS.GAME_WON;
+  stopCountdownTimer();
+  resetInputState();
+  updateEndScreenOverlay();
+}
+
+/**
+ * Transitions the game into the Game Over state when time runs out.
+ */
+function triggerGameOver() {
+  gameState.status = GAME_STATUS.GAME_OVER;
+  stopCountdownTimer();
+  resetInputState();
+  updateEndScreenOverlay();
+}
+
+/**
+ * Advances to the next level when all survivors are rescued, or completes
+ * the game after Level 5. Preserves the accumulated score during progression.
+ */
+function handleLevelComplete() {
+  const nextLevel = gameState.currentLevel + 1;
+
+  if (nextLevel <= MAX_LEVEL && LEVELS[nextLevel]) {
+    initializeLevel(nextLevel, false);
+  } else {
+    triggerGameWon();
+  }
+}
+
+/**
+ * Resets the entire game back to Level 1 with score 0, fresh timer,
+ * active survivors, hazards, starting drone position, and hidden overlay.
+ */
+function restartGame() {
+  initializeLevel1();
+}
 
 /**
  * Shared level initializer that configures a clean starting state for any
  * level defined in LEVELS (Levels 1 through 5) while reusing the single
  * timer, survivor, hazard, movement, and HUD systems.
  */
-function initializeLevel(levelNumber) {
+function initializeLevel(levelNumber, resetScore = true) {
   const levelConfig = LEVELS[levelNumber];
   if (!levelConfig) {
     console.error(`Level ${levelNumber} configuration does not exist.`);
     return;
   }
 
+  gameState.status = GAME_STATUS.PLAYING;
   gameState.currentLevel = levelConfig.levelNumber;
   gameState.hud.level = levelConfig.levelNumber;
-  gameState.hud.score = 0;
+  if (resetScore) {
+    gameState.hud.score = 0;
+  }
   gameState.hud.survivorsFound = 0;
 
   resetInputState();
@@ -659,6 +794,7 @@ function initializeLevel(levelNumber) {
 
   initializeHazards(levelConfig.hazardPositions || []);
 
+  updateEndScreenOverlay();
   startCountdownTimer();
 }
 
@@ -1089,12 +1225,13 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 17 Game Scene (Level 1 Default; L=L2, 3=L3, 4=L4, 5=L5)
+// Initialize Phase 18 Game Scene (Levels 1-5, Progression, Win/Lose & Restart)
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
+  initEndScreenControls();
   initializeLevel1();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 17 initialized (Levels 1-5 ready).");
+  console.log("Emergency Drone Phase 18 initialized with progression, win/lose, and restart.");
 }
