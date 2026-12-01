@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 16: Level 4
+// Emergency Drone - Phase 17: Level 5
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -102,6 +102,38 @@ const LEVELS = {
       { x: 140, y: 324, width: 48, height: 48 },
       { x: 580, y: 212, width: 48, height: 48 },
       { x: 588, y: 404, width: 48, height: 48 }
+    ]
+  },
+
+  5: {
+    levelNumber: 5,
+    droneStart: { x: 376, y: 486 },
+    // Separate Level 5 arrangement: 9 survivors across all quadrants & inner pockets
+    survivorPositions: [
+      { x: 32, y: 244 },
+      { x: 184, y: 88 },
+      { x: 384, y: 80 },
+      { x: 588, y: 92 },
+      { x: 740, y: 248 },
+      { x: 648, y: 416 },
+      { x: 244, y: 480 },
+      { x: 316, y: 268 },
+      { x: 492, y: 316 }
+    ],
+    // Separate Level 5 hazard layout: 11 solid 48x48 hazards forming the toughest
+    // navigation gauntlet while keeping every survivor reachable and start safe
+    hazardPositions: [
+      { x: 376, y: 380, width: 48, height: 48 },
+      { x: 260, y: 392, width: 48, height: 48 },
+      { x: 492, y: 400, width: 48, height: 48 },
+      { x: 140, y: 468, width: 48, height: 48 },
+      { x: 144, y: 220, width: 48, height: 48 },
+      { x: 236, y: 200, width: 48, height: 48 },
+      { x: 376, y: 232, width: 48, height: 48 },
+      { x: 528, y: 204, width: 48, height: 48 },
+      { x: 632, y: 236, width: 48, height: 48 },
+      { x: 300, y: 128, width: 48, height: 48 },
+      { x: 452, y: 128, width: 48, height: 48 }
     ]
   }
 };
@@ -250,6 +282,12 @@ function initControls() {
     // Temporary development/testing shortcut: press 4 to start Level 4 directly
     if (!event.repeat && event.key === "4") {
       initializeLevel4();
+      return;
+    }
+
+    // Temporary development/testing shortcut: press 5 to start Level 5 directly
+    if (!event.repeat && event.key === "5") {
+      initializeLevel5();
       return;
     }
 
@@ -590,12 +628,12 @@ function checkHazardCollisions() {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Level Setup (Levels 1-4)
+// 8. Level Setup (Levels 1-5)
 // ----------------------------------------------------------------------------
 
 /**
  * Shared level initializer that configures a clean starting state for any
- * level defined in LEVELS (currently 1 through 4) while reusing the single
+ * level defined in LEVELS (Levels 1 through 5) while reusing the single
  * timer, survivor, hazard, movement, and HUD systems.
  */
 function initializeLevel(levelNumber) {
@@ -650,6 +688,13 @@ function initializeLevel3() {
  */
 function initializeLevel4() {
   initializeLevel(4);
+}
+
+/**
+ * Initializes Level 5 with its separate 9-survivor and 11-hazard gauntlet layout.
+ */
+function initializeLevel5() {
+  initializeLevel(5);
 }
 
 // ----------------------------------------------------------------------------
@@ -1044,12 +1089,12 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 16 Game Scene (Level 1 Default; L=L2, 3=L3, 4=L4)
+// Initialize Phase 17 Game Scene (Level 1 Default; L=L2, 3=L3, 4=L4, 5=L5)
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   initializeLevel1();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 16 initialized (Levels 1-4 ready).");
+  console.log("Emergency Drone Phase 17 initialized (Levels 1-5 ready).");
 }
