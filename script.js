@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 12: Reusable Hazard System
+// Emergency Drone - Phase 13: Hazard Collision
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -417,7 +417,7 @@ function startCountdownTimer() {
 }
 
 // ----------------------------------------------------------------------------
-// 7. Reusable Hazard System (Visual Obstacles Only - No Collision Yet)
+// 7. Reusable Hazard System (Creation, Placement & Solid Collision)
 // ----------------------------------------------------------------------------
 
 /**
@@ -474,6 +474,51 @@ function initializeHazards(hazardConfigs = []) {
   }
 
   gameState.hazards = created;
+}
+
+/**
+ * Resolves overlap between a moving rectangle and a solid hazard rectangle
+ * along the axis of smallest penetration so the drone stays outside the
+ * hazard from any approach direction while still sliding/moving away freely.
+ */
+function resolveSolidCollision(mover, target) {
+  const overlapLeft = mover.x + mover.width - target.x;
+  const overlapRight = target.x + target.width - mover.x;
+  const overlapTop = mover.y + mover.height - target.y;
+  const overlapBottom = target.y + target.height - mover.y;
+
+  const minOverlapX = Math.min(overlapLeft, overlapRight);
+  const minOverlapY = Math.min(overlapTop, overlapBottom);
+
+  if (minOverlapX < minOverlapY) {
+    mover.x = overlapLeft < overlapRight
+      ? target.x - mover.width
+      : target.x + target.width;
+  } else {
+    mover.y = overlapTop < overlapBottom
+      ? target.y - mover.height
+      : target.y + target.height;
+  }
+}
+
+/**
+ * Checks the drone against every active hazard using checkRectCollision().
+ * Prevents the drone from passing through any hazard from top, bottom,
+ * left, or right, and keeps it constrained within the playable area.
+ */
+function checkHazardCollisions() {
+  const { drone, hazards, playableArea } = gameState;
+
+  for (const hazard of hazards) {
+    if (!hazard.active) {
+      continue;
+    }
+
+    if (checkRectCollision(drone, hazard)) {
+      resolveSolidCollision(drone, hazard);
+      constrainDroneToPlayableArea(drone, playableArea);
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -897,8 +942,9 @@ function startRenderLoop(ctx) {
       : 0;
     lastTimestamp = timestamp;
 
-    // Update drone movement and check survivor rescue collisions before drawing
+    // Update drone movement, block solid hazard passage, and check rescues
     updateDroneMovement(deltaTime);
+    checkHazardCollisions();
     checkSurvivorCollisions();
 
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
@@ -916,12 +962,12 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 12 Game Scene (With Reusable Hazard System)
+// Initialize Phase 13 Game Scene (With Hazard Collision)
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   initializeLevel1();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 12 initialized with reusable hazard system.");
+  console.log("Emergency Drone Phase 13 initialized with hazard collision.");
 }
