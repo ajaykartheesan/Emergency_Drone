@@ -1,8 +1,313 @@
-const canvas = document.getElementById("gameCanvas");
-const ctx = canvas ? canvas.getContext("2d") : null;
+// ============================================================================
+// Emergency Drone - Phase 2: Basic Game Scene
+// ============================================================================
 
-if (canvas && ctx) {
-  console.log("Emergency Drone initialized. Canvas and 2D context are ready.");
-} else {
-  console.error("Failed to initialize canvas or 2D rendering context.");
+// Fixed internal game resolution (4:3 aspect ratio)
+const GAME_WIDTH = 800;
+const GAME_HEIGHT = 600;
+const HUD_HEIGHT = 56;
+
+// ----------------------------------------------------------------------------
+// 1. Canvas Initialization
+// ----------------------------------------------------------------------------
+function initCanvas() {
+  const canvas = document.getElementById("gameCanvas");
+  if (!canvas) {
+    console.error("Canvas element #gameCanvas was not found.");
+    return null;
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    console.error("Could not initialize 2D rendering context.");
+    return null;
+  }
+
+  // Ensure the canvas uses our fixed logical resolution
+  canvas.width = GAME_WIDTH;
+  canvas.height = GAME_HEIGHT;
+
+  return { canvas, ctx };
+}
+
+// ----------------------------------------------------------------------------
+// 2. Game State (Static placeholders for Phase 2)
+// ----------------------------------------------------------------------------
+const gameState = {
+  playableArea: {
+    x: 16,
+    y: HUD_HEIGHT + 16,
+    width: GAME_WIDTH - 32,
+    height: GAME_HEIGHT - HUD_HEIGHT - 32
+  },
+
+  // Placeholder HUD values (no live scoring or countdown yet)
+  hud: {
+    level: 1,
+    score: 0,
+    timer: 60,
+    survivorsFound: 0,
+    totalSurvivors: 3
+  },
+
+  // Placeholder drone object with required position and size properties
+  drone: {
+    x: 376,
+    y: 486,
+    width: 48,
+    height: 48
+  },
+
+  // Simple static environmental elements placed around the outer areas
+  // so the central search field stays open for future survivor placement
+  obstacles: [
+    { x: 52, y: 104, width: 84, height: 48, type: "building" },
+    { x: 644, y: 112, width: 100, height: 56, type: "building" },
+    { x: 636, y: 472, width: 96, height: 64, type: "rubble" },
+    { x: 68, y: 310, width: 58, height: 52, type: "rubble" }
+  ],
+
+  trees: [
+    { x: 210, y: 116, radius: 22 },
+    { x: 560, y: 120, radius: 20 },
+    { x: 710, y: 290, radius: 24 },
+    { x: 732, y: 332, radius: 18 },
+    { x: 110, y: 492, radius: 22 }
+  ]
+};
+
+// ----------------------------------------------------------------------------
+// 3. Draw Background & Emergency Environment
+// ----------------------------------------------------------------------------
+function drawBackground(ctx) {
+  const area = gameState.playableArea;
+
+  // Base terrain fill
+  ctx.fillStyle = "#c8d5c0";
+  ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+  // Subtle search-sector grid across the terrain
+  ctx.strokeStyle = "rgba(30, 41, 59, 0.08)";
+  ctx.lineWidth = 1;
+  const gridSize = 40;
+
+  for (let x = 0; x <= GAME_WIDTH; x += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(x, HUD_HEIGHT);
+    ctx.lineTo(x, GAME_HEIGHT);
+    ctx.stroke();
+  }
+
+  for (let y = HUD_HEIGHT; y <= GAME_HEIGHT; y += gridSize) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(GAME_WIDTH, y);
+    ctx.stroke();
+  }
+
+  // Emergency access road running vertically on the left side
+  ctx.fillStyle = "#94a3b8";
+  ctx.fillRect(160, HUD_HEIGHT, 44, GAME_HEIGHT - HUD_HEIGHT);
+
+  // Dashed road centerline
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([12, 12]);
+  ctx.beginPath();
+  ctx.moveTo(182, HUD_HEIGHT);
+  ctx.lineTo(182, GAME_HEIGHT);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Open central search zone highlight
+  ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
+  ctx.fillRect(240, 176, 360, 260);
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.2)";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([8, 6]);
+  ctx.strokeRect(240, 176, 360, 260);
+  ctx.setLineDash([]);
+
+  // Drone launch / landing pad at the bottom center
+  const padX = 400;
+  const padY = 510;
+  ctx.fillStyle = "#475569";
+  ctx.beginPath();
+  ctx.arc(padX, padY, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = "#f8fafc";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(padX, padY, 30, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("H", padX, padY);
+
+  // Static buildings and rubble obstacles
+  for (const obs of gameState.obstacles) {
+    if (obs.type === "building") {
+      ctx.fillStyle = "#64748b";
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+
+      // Simple roof ridge line
+      ctx.beginPath();
+      ctx.moveTo(obs.x + 8, obs.y + obs.height / 2);
+      ctx.lineTo(obs.x + obs.width - 8, obs.y + obs.height / 2);
+      ctx.stroke();
+    } else {
+      // Rubble / debris patch
+      ctx.fillStyle = "#a89f91";
+      ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+      ctx.strokeStyle = "#6b6257";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(obs.x, obs.y, obs.width, obs.height);
+    }
+  }
+
+  // Static foliage / trees
+  for (const tree of gameState.trees) {
+    ctx.fillStyle = "#4d7c5b";
+    ctx.beginPath();
+    ctx.arc(tree.x, tree.y, tree.radius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#2f523a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Clear boundary around the playable area
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(area.x, area.y, area.width, area.height);
+}
+
+// ----------------------------------------------------------------------------
+// 4. Draw Drone Placeholder
+// ----------------------------------------------------------------------------
+function drawDrone(ctx) {
+  const { x, y, width, height } = gameState.drone;
+  const centerX = x + width / 2;
+  const centerY = y + height / 2;
+  const armOffset = width * 0.34;
+  const rotorRadius = width * 0.19;
+
+  // Drone diagonal arms
+  ctx.strokeStyle = "#1e293b";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(centerX - armOffset, centerY - armOffset);
+  ctx.lineTo(centerX + armOffset, centerY + armOffset);
+  ctx.moveTo(centerX + armOffset, centerY - armOffset);
+  ctx.lineTo(centerX - armOffset, centerY + armOffset);
+  ctx.stroke();
+
+  // Four corner rotors
+  const rotorPositions = [
+    { rx: centerX - armOffset, ry: centerY - armOffset },
+    { rx: centerX + armOffset, ry: centerY - armOffset },
+    { rx: centerX - armOffset, ry: centerY + armOffset },
+    { rx: centerX + armOffset, ry: centerY + armOffset }
+  ];
+
+  for (const pos of rotorPositions) {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.2)";
+    ctx.beginPath();
+    ctx.arc(pos.rx, pos.ry, rotorRadius, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  // Central drone body
+  const bodySize = width * 0.42;
+  ctx.fillStyle = "#f97316";
+  ctx.fillRect(
+    centerX - bodySize / 2,
+    centerY - bodySize / 2,
+    bodySize,
+    bodySize
+  );
+  ctx.strokeStyle = "#0f172a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(
+    centerX - bodySize / 2,
+    centerY - bodySize / 2,
+    bodySize,
+    bodySize
+  );
+
+  // Front direction indicator light
+  ctx.fillStyle = "#38bdf8";
+  ctx.beginPath();
+  ctx.arc(centerX, centerY - bodySize / 2 + 4, 3, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ----------------------------------------------------------------------------
+// 5. Draw HUD (Top Bar)
+// ----------------------------------------------------------------------------
+function drawHUD(ctx) {
+  const { level, score, timer, survivorsFound, totalSurvivors } = gameState.hud;
+
+  // HUD background bar
+  ctx.fillStyle = "#0f172a";
+  ctx.fillRect(0, 0, GAME_WIDTH, HUD_HEIGHT);
+
+  // Bottom divider accent line
+  ctx.fillStyle = "#f97316";
+  ctx.fillRect(0, HUD_HEIGHT - 3, GAME_WIDTH, 3);
+
+  // HUD text styling
+  ctx.fillStyle = "#f8fafc";
+  ctx.font = "bold 16px system-ui, sans-serif";
+  ctx.textBaseline = "middle";
+  const textY = (HUD_HEIGHT - 3) / 2;
+
+  // Four evenly placed HUD items
+  ctx.textAlign = "left";
+  ctx.fillText(`Level: ${level}`, 24, textY);
+
+  ctx.textAlign = "center";
+  ctx.fillText(`Score: ${score}`, 265, textY);
+  ctx.fillText(`Timer: ${timer}s`, 495, textY);
+
+  ctx.textAlign = "right";
+  ctx.fillText(`Survivors: ${survivorsFound} / ${totalSurvivors}`, GAME_WIDTH - 24, textY);
+}
+
+// ----------------------------------------------------------------------------
+// 6. Main Render Loop
+// ----------------------------------------------------------------------------
+function startRenderLoop(ctx) {
+  function renderFrame() {
+    ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    drawBackground(ctx);
+    drawDrone(ctx);
+    drawHUD(ctx);
+
+    requestAnimationFrame(renderFrame);
+  }
+
+  requestAnimationFrame(renderFrame);
+}
+
+// ----------------------------------------------------------------------------
+// Initialize Phase 2 Scene
+// ----------------------------------------------------------------------------
+const initialized = initCanvas();
+if (initialized) {
+  startRenderLoop(initialized.ctx);
+  console.log("Emergency Drone Phase 2 scene initialized.");
 }
