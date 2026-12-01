@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 7: Score System
+// Emergency Drone - Phase 8: Countdown Timer
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -7,6 +7,7 @@ const GAME_WIDTH = 800;
 const GAME_HEIGHT = 600;
 const HUD_HEIGHT = 56;
 const POINTS_PER_SURVIVOR = 10;
+const INITIAL_TIME_SECONDS = 60;
 
 // ----------------------------------------------------------------------------
 // 1. Canvas Initialization
@@ -42,12 +43,12 @@ const gameState = {
     height: GAME_HEIGHT - HUD_HEIGHT - 32
   },
 
-  // HUD state: score starts at 0 and updates live on rescue;
-  // level, timer, and survivorsFound remain static placeholders for later phases
+  // HUD state: score starts at 0 and timer starts at 60 seconds;
+  // level and survivorsFound remain static placeholders for later phases
   hud: {
     level: 1,
     score: 0,
-    timer: 60,
+    timer: INITIAL_TIME_SECONDS,
     survivorsFound: 0,
     totalSurvivors: 3
   },
@@ -314,7 +315,46 @@ function checkSurvivorCollisions() {
 }
 
 // ----------------------------------------------------------------------------
-// 6. Draw Background & Emergency Environment
+// 6. Countdown Timer System
+// ----------------------------------------------------------------------------
+
+// Stores the active setInterval ID so duplicate timers are never created
+let countdownIntervalId = null;
+
+/**
+ * Clears any active countdown interval to guarantee only one timer runs.
+ */
+function stopCountdownTimer() {
+  if (countdownIntervalId !== null) {
+    clearInterval(countdownIntervalId);
+    countdownIntervalId = null;
+  }
+}
+
+/**
+ * Starts the 60-second countdown timer when the game begins.
+ * Decrements once per second and stops immediately at 0 so the remaining
+ * time never becomes negative. Kept separate from drawHUD().
+ */
+function startCountdownTimer() {
+  stopCountdownTimer();
+  gameState.hud.timer = INITIAL_TIME_SECONDS;
+
+  countdownIntervalId = setInterval(() => {
+    if (gameState.hud.timer > 0) {
+      gameState.hud.timer -= 1;
+    }
+
+    // Stop the interval at 0 so the timer holds at 0 and never goes negative
+    if (gameState.hud.timer <= 0) {
+      gameState.hud.timer = 0;
+      stopCountdownTimer();
+    }
+  }, 1000);
+}
+
+// ----------------------------------------------------------------------------
+// 7. Draw Background & Emergency Environment
 // ----------------------------------------------------------------------------
 function drawBackground(ctx) {
   const area = gameState.playableArea;
@@ -428,7 +468,7 @@ function drawBackground(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 7. Draw Survivors
+// 8. Draw Survivors
 // ----------------------------------------------------------------------------
 
 /**
@@ -470,7 +510,7 @@ function drawSurvivors(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Draw Drone
+// 9. Draw Drone
 // ----------------------------------------------------------------------------
 function drawDrone(ctx) {
   const { x, y, width, height } = gameState.drone;
@@ -536,7 +576,7 @@ function drawDrone(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// 9. Draw HUD (Top Bar)
+// 10. Draw HUD (Top Bar)
 // ----------------------------------------------------------------------------
 function drawHUD(ctx) {
   const { level, score, timer, survivorsFound, totalSurvivors } = gameState.hud;
@@ -561,14 +601,14 @@ function drawHUD(ctx) {
 
   ctx.textAlign = "center";
   ctx.fillText(`SCORE: ${score}`, 265, textY);
-  ctx.fillText(`Timer: ${timer}s`, 495, textY);
+  ctx.fillText(`TIME: ${timer}`, 495, textY);
 
   ctx.textAlign = "right";
   ctx.fillText(`Survivors: ${survivorsFound} / ${totalSurvivors}`, GAME_WIDTH - 24, textY);
 }
 
 // ----------------------------------------------------------------------------
-// 10. Main Render Loop
+// 11. Main Render Loop
 // ----------------------------------------------------------------------------
 function startRenderLoop(ctx) {
   let lastTimestamp = 0;
@@ -598,13 +638,14 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 7 Game Scene, Controls, Survivor Rescue & Score System
+// Initialize Phase 8 Game Scene, Controls, Survivor Rescue, Score & Timer
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   constrainDroneToPlayableArea(gameState.drone, gameState.playableArea);
   createSurvivors();
   initControls();
+  startCountdownTimer();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 7 initialized with score system.");
+  console.log("Emergency Drone Phase 8 initialized with countdown timer.");
 }
