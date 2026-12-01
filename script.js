@@ -80,7 +80,7 @@ const LEVELS = {
       { x: 500, y: 256, width: 48, height: 48 },
       { x: 184, y: 240, width: 48, height: 48 },
       { x: 604, y: 176, width: 48, height: 48 },
-      { x: 368, y: 92, width: 48, height: 48 }
+      { x: 368, y: 72, width: 48, height: 48 }
     ]
   },
 
@@ -118,7 +118,7 @@ const LEVELS = {
     // Separate Level 5 arrangement: 9 survivors across all quadrants & inner pockets
     survivorPositions: [
       { x: 32, y: 244 },
-      { x: 184, y: 88 },
+      { x: 156, y: 88 },
       { x: 384, y: 80 },
       { x: 588, y: 92 },
       { x: 740, y: 248 },
@@ -134,10 +134,10 @@ const LEVELS = {
       { x: 260, y: 392, width: 48, height: 48 },
       { x: 492, y: 400, width: 48, height: 48 },
       { x: 140, y: 468, width: 48, height: 48 },
-      { x: 144, y: 220, width: 48, height: 48 },
-      { x: 236, y: 200, width: 48, height: 48 },
+      { x: 132, y: 220, width: 48, height: 48 },
+      { x: 240, y: 232, width: 48, height: 48 },
       { x: 376, y: 232, width: 48, height: 48 },
-      { x: 528, y: 204, width: 48, height: 48 },
+      { x: 520, y: 232, width: 48, height: 48 },
       { x: 632, y: 236, width: 48, height: 48 },
       { x: 300, y: 128, width: 48, height: 48 },
       { x: 452, y: 128, width: 48, height: 48 }
@@ -272,38 +272,9 @@ function resetInputState() {
   gameState.input.right = false;
 }
 
-// Registers keyboard listeners for movement and temporary level testing shortcuts
+// Registers keyboard listeners for drone movement controls
 function initControls() {
   window.addEventListener("keydown", (event) => {
-    // Temporary development/testing shortcut: press L to start Level 2 directly
-    if (!event.repeat && (event.key === "l" || event.key === "L")) {
-      initializeLevel2();
-      return;
-    }
-
-    // Temporary development/testing shortcut: press 3 to start Level 3 directly
-    if (!event.repeat && event.key === "3") {
-      initializeLevel3();
-      return;
-    }
-
-    // Temporary development/testing shortcut: press 4 to start Level 4 directly
-    if (!event.repeat && event.key === "4") {
-      initializeLevel4();
-      return;
-    }
-
-    // Temporary development/testing shortcut: press 5 to start Level 5 directly
-    if (!event.repeat && event.key === "5") {
-      initializeLevel5();
-      return;
-    }
-
-    if (!event.repeat && event.key === "1") {
-      initializeLevel1();
-      return;
-    }
-
     // Block normal drone movement controls unless actively playing
     if (gameState.status !== GAME_STATUS.PLAYING) {
       return;
@@ -657,14 +628,24 @@ function checkHazardCollisions() {
 
   const { drone, hazards, playableArea } = gameState;
 
-  for (const hazard of hazards) {
-    if (!hazard.active) {
-      continue;
+  // Run two passes so resolving against one hazard cannot leave overlap with another
+  for (let pass = 0; pass < 2; pass++) {
+    let anyCollision = false;
+
+    for (const hazard of hazards) {
+      if (!hazard.active) {
+        continue;
+      }
+
+      if (checkRectCollision(drone, hazard)) {
+        resolveSolidCollision(drone, hazard);
+        constrainDroneToPlayableArea(drone, playableArea);
+        anyCollision = true;
+      }
     }
 
-    if (checkRectCollision(drone, hazard)) {
-      resolveSolidCollision(drone, hazard);
-      constrainDroneToPlayableArea(drone, playableArea);
+    if (!anyCollision) {
+      break;
     }
   }
 }
