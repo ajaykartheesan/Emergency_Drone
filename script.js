@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 8: Countdown Timer
+// Emergency Drone - Phase 9: HUD Visual Design & Readability
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -8,6 +8,7 @@ const GAME_HEIGHT = 600;
 const HUD_HEIGHT = 56;
 const POINTS_PER_SURVIVOR = 10;
 const INITIAL_TIME_SECONDS = 60;
+const LOW_TIME_THRESHOLD = 10;
 
 // ----------------------------------------------------------------------------
 // 1. Canvas Initialization
@@ -578,33 +579,85 @@ function drawDrone(ctx) {
 // ----------------------------------------------------------------------------
 // 10. Draw HUD (Top Bar)
 // ----------------------------------------------------------------------------
-function drawHUD(ctx) {
-  const { level, score, timer, survivorsFound, totalSurvivors } = gameState.hud;
 
-  // HUD background bar
-  ctx.fillStyle = "#0f172a";
+/**
+ * Draws an individual HUD stat box so SCORE and TIME share consistent styling.
+ */
+function drawHUDBox(ctx, x, y, width, height, label, style) {
+  ctx.fillStyle = style.bg;
+  ctx.fillRect(x, y, width, height);
+
+  ctx.strokeStyle = style.border;
+  ctx.lineWidth = style.borderWidth;
+  ctx.strokeRect(x, y, width, height);
+
+  ctx.fillStyle = style.textColor;
+  ctx.font = style.font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, x + width / 2, y + height / 2);
+}
+
+/**
+ * Draws the top HUD panel with visually consistent SCORE and TIME boxes.
+ * Positioned in the dedicated top HUD strip (y: 0..HUD_HEIGHT) so it remains
+ * visible at all times without covering the playable area or drone.
+ * When remaining time is 10 seconds or less, the TIME panel switches to a
+ * high-contrast warning style (with a gentle pulse while counting down).
+ */
+function drawHUD(ctx) {
+  const { score, timer } = gameState.hud;
+  const isLowTime = timer <= LOW_TIME_THRESHOLD;
+  // Alternate emphasis state roughly twice per second while time is 1..10s
+  const pulseOn = isLowTime && timer > 0 && Math.floor(Date.now() / 450) % 2 === 0;
+
+  // Semi-transparent dark HUD panel distinct from the game terrain
+  ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
   ctx.fillRect(0, 0, GAME_WIDTH, HUD_HEIGHT);
 
-  // Bottom divider accent line
+  // Crisp bottom accent border separating HUD from the playable zone
   ctx.fillStyle = "#f97316";
   ctx.fillRect(0, HUD_HEIGHT - 3, GAME_WIDTH, 3);
 
-  // HUD text styling
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "bold 16px system-ui, sans-serif";
-  ctx.textBaseline = "middle";
-  const textY = (HUD_HEIGHT - 3) / 2;
-
-  // Four evenly placed HUD items
-  ctx.textAlign = "left";
-  ctx.fillText(`Level: ${level}`, 24, textY);
-
+  // Subtle centered game label for visual balance
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "bold 13px system-ui, sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(`SCORE: ${score}`, 265, textY);
-  ctx.fillText(`TIME: ${timer}`, 495, textY);
+  ctx.textBaseline = "middle";
+  ctx.fillText("EMERGENCY DRONE", GAME_WIDTH / 2, (HUD_HEIGHT - 3) / 2);
 
-  ctx.textAlign = "right";
-  ctx.fillText(`Survivors: ${survivorsFound} / ${totalSurvivors}`, GAME_WIDTH - 24, textY);
+  // Shared box geometry and default style for SCORE and TIME
+  const boxWidth = 176;
+  const boxHeight = 36;
+  const boxY = 8;
+  const defaultStyle = {
+    bg: "rgba(30, 41, 59, 0.95)",
+    border: "#38bdf8",
+    borderWidth: 1.5,
+    textColor: "#f8fafc",
+    font: "bold 18px system-ui, sans-serif"
+  };
+
+  const lowTimeStyle = {
+    bg: pulseOn ? "rgba(185, 28, 28, 0.96)" : "rgba(127, 29, 29, 0.96)",
+    border: pulseOn ? "#fca5a5" : "#ef4444",
+    borderWidth: 2.5,
+    textColor: pulseOn ? "#fef08a" : "#ffffff",
+    font: pulseOn
+      ? "bold 20px system-ui, sans-serif"
+      : "bold 18px system-ui, sans-serif"
+  };
+
+  drawHUDBox(ctx, 20, boxY, boxWidth, boxHeight, `SCORE: ${score}`, defaultStyle);
+  drawHUDBox(
+    ctx,
+    GAME_WIDTH - boxWidth - 20,
+    boxY,
+    boxWidth,
+    boxHeight,
+    `TIME: ${timer}`,
+    isLowTime ? lowTimeStyle : defaultStyle
+  );
 }
 
 // ----------------------------------------------------------------------------
@@ -638,7 +691,7 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 8 Game Scene, Controls, Survivor Rescue, Score & Timer
+// Initialize Phase 9 Game Scene, Controls, Survivor Rescue, Score, Timer & HUD
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
@@ -647,5 +700,5 @@ if (initialized) {
   initControls();
   startCountdownTimer();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 8 initialized with countdown timer.");
+  console.log("Emergency Drone Phase 9 initialized with enhanced HUD.");
 }
