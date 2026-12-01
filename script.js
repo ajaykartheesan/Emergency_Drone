@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 13: Hazard Collision
+// Emergency Drone - Phase 14: Level 2 Gameplay & Difficulty
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -22,7 +22,7 @@ const LEVELS = {
       { x: 520, y: 360 },
       { x: 616, y: 220 }
     ],
-    // Visual hazard positions for Level 1 (reusable across levels; no collision yet)
+    // Hazard positions for Level 1
     hazardPositions: [
       { x: 382, y: 268 },
       { x: 224, y: 404 }
@@ -41,11 +41,14 @@ const LEVELS = {
       { x: 536, y: 492 },
       { x: 256, y: 320 }
     ],
-    // Separate hazard arrangement for Level 2 (visual only in Phase 12)
+    // Challenging but fair Level 2 hazard obstacle layout: 5 solid hazards
+    // creating tactical routes while keeping all 6 survivors reachable
     hazardPositions: [
-      { x: 364, y: 304 },
-      { x: 540, y: 206 },
-      { x: 212, y: 184 }
+      { x: 364, y: 304, width: 44, height: 44 },
+      { x: 540, y: 206, width: 44, height: 44 },
+      { x: 212, y: 184, width: 44, height: 44 },
+      { x: 468, y: 432, width: 44, height: 44 },
+      { x: 152, y: 300, width: 44, height: 44 }
     ]
   }
 };
@@ -962,12 +965,12 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 13 Game Scene (With Hazard Collision)
+// Initialize Phase 14 Game Scene (Level 1 Default, Press L to Test Level 2)
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
   initializeLevel1();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 13 initialized with hazard collision.");
+  console.log("Emergency Drone Phase 14 initialized (Level 1 & Level 2 playable).");
 }
