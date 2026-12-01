@@ -1,5 +1,5 @@
 // ============================================================================
-// Emergency Drone - Phase 5: Survivor System
+// Emergency Drone - Phase 6: Survivor Detection & Rescue
 // ============================================================================
 
 // Fixed internal game resolution (4:3 aspect ratio)
@@ -225,7 +225,7 @@ function checkRectCollision(rectA, rectB) {
 }
 
 // ----------------------------------------------------------------------------
-// 5. Survivor System (Creation & Placement Only - No Rescue Yet)
+// 5. Survivor System (Creation, Placement & Rescue Detection)
 // ----------------------------------------------------------------------------
 
 /**
@@ -278,6 +278,26 @@ function createSurvivors() {
   }
 
   gameState.survivors = created;
+}
+
+/**
+ * Checks the drone against every active survivor using the reusable AABB
+ * collision detector (works from any approach direction). When touched,
+ * marks the survivor inactive so it disappears and cannot be rescued again.
+ */
+function checkSurvivorCollisions() {
+  const { drone, survivors } = gameState;
+
+  for (const survivor of survivors) {
+    // Skip survivors that have already been rescued
+    if (!survivor.active) {
+      continue;
+    }
+
+    if (checkRectCollision(drone, survivor)) {
+      survivor.active = false;
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------
@@ -547,8 +567,9 @@ function startRenderLoop(ctx) {
       : 0;
     lastTimestamp = timestamp;
 
-    // Update drone movement before drawing the frame
+    // Update drone movement and check survivor rescue collisions before drawing
     updateDroneMovement(deltaTime);
+    checkSurvivorCollisions();
 
     ctx.clearRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
@@ -564,7 +585,7 @@ function startRenderLoop(ctx) {
 }
 
 // ----------------------------------------------------------------------------
-// Initialize Phase 5 Game Scene, Controls & Survivor System
+// Initialize Phase 6 Game Scene, Controls & Survivor Rescue
 // ----------------------------------------------------------------------------
 const initialized = initCanvas();
 if (initialized) {
@@ -572,5 +593,5 @@ if (initialized) {
   createSurvivors();
   initControls();
   startRenderLoop(initialized.ctx);
-  console.log("Emergency Drone Phase 5 initialized with survivors.");
+  console.log("Emergency Drone Phase 6 initialized with survivor detection.");
 }
