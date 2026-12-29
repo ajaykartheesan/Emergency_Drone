@@ -1405,6 +1405,60 @@
     ctx.restore();
   }
 
+  function drawTutorialBanner() {
+    if (mode !== 'playing' || levelIdx !== 0) return;
+
+    const rescuedCount = survivors.filter(s => s.state === 'rescued').length;
+    const anyDetected = survivors.some(s => s.detected);
+    const padCenterX = currentLevel.pad.x + currentLevel.pad.w / 2;
+    const movedAway = Math.hypot(drone.x - padCenterX, drone.y - (currentLevel.pad.y - 24)) > 48;
+
+    let step = 'STEP 1/4';
+    let msg = 'Use WASD or Arrow Keys to take off and fly right';
+    let accent = '#38bdf8';
+
+    if (rescuedCount >= 1) {
+      step = 'GREAT JOB!';
+      msg = `Rescue the remaining ${survivors.length - rescuedCount} survivor(s) to clear the tutorial`;
+      accent = '#34d399';
+    } else if (drone.carrying) {
+      step = 'STEP 4/4';
+      msg = 'Return and land gently on the green H BASE pad';
+      accent = '#34d399';
+    } else if (anyDetected) {
+      step = 'STEP 3/4';
+      msg = 'Hover closely over the FOUND survivor to winch them aboard';
+      accent = '#fbbf24';
+    } else if (movedAway) {
+      step = 'STEP 2/4';
+      msg = 'Fly close to a waving SOS survivor to scan & locate them';
+      accent = '#fbbf24';
+    }
+
+    ctx.save();
+    const bw = 490;
+    const bh = 38;
+    const bx = (W - bw) / 2;
+    const by = 18;
+    ctx.fillStyle = 'rgba(11, 18, 36, 0.88)';
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = accent;
+    ctx.fillText(step, bx + 14, by + 23);
+
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText(msg, bx + 84, by + 23.5);
+    ctx.restore();
+  }
+
   function render() {
     const lvl = currentLevel || LEVELS[0];
     ctx.save();
@@ -1500,6 +1554,7 @@
       }
     }
     drawArenaBoundaries();
+    drawTutorialBanner();
 
     // Subtle searchlight beam on title screen
     if (mode === 'menu') {
