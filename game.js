@@ -193,9 +193,9 @@
     {
       name: 'Blazing High-Rise',
       theme: 'fire',
-      parTime: 70,
-      timeLimit: 95,
-      wind: { x: -24, y: 0, gust: 18 },
+      parTime: 80,
+      timeLimit: 110,
+      wind: { x: -28, y: 0, gust: 22 },
       dark: false,
       rain: false,
       debrisRate: 0,
@@ -204,25 +204,30 @@
       buildings: [
         { x: 0, y: 556, w: 188, h: 84 },
         { x: 230, y: 380, w: 130, h: 260 },
+        { x: 230, y: 120, w: 130, h: 72 },
         { x: 420, y: 260, w: 170, h: 380 },
         { x: 640, y: 420, w: 140, h: 220 },
+        { x: 650, y: 165, w: 120, h: 64 },
         { x: 830, y: 200, w: 194, h: 440 }
       ],
       survivors: [
         { x: 295, y: 366 },
+        { x: 295, y: 106 },
         { x: 560, y: 246 },
         { x: 710, y: 406 },
         { x: 880, y: 186 },
         { x: 960, y: 186 }
       ],
       hazards: [
-        { type: 'fire', x: 375, y: 560, w: 32, h: 150, period: 3.2, offset: 0 },
+        { type: 'fire', x: 375, y: 560, w: 32, h: 155, period: 3.1, offset: 0 },
         { type: 'fire', x: 600, y: 560, w: 32, h: 210, period: 2.8, offset: 1.1 },
         { type: 'fire', x: 790, y: 560, w: 32, h: 185, period: 3.0, offset: 2.0 },
-        { type: 'fire', x: 420, y: 120, w: 28, h: 130, period: 2.6, offset: 0.4 }
+        { type: 'fire', x: 420, y: 120, w: 28, h: 130, period: 2.6, offset: 0.4 },
+        { type: 'wire', x1: 590, y1: 270, x2: 650, y2: 200 }
       ],
       patrols: [
-        { x: 300, y: 140, vx: 95, vy: 0, minX: 160, maxX: 740, r: 16 }
+        { x: 310, y: 275, vx: 112, vy: 0, minX: 165, maxX: 410, r: 15 },
+        { x: 720, y: 110, vx: -125, vy: 0, minX: 390, maxX: 830, r: 16 }
       ]
     },
     {
