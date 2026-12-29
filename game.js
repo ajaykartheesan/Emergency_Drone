@@ -554,15 +554,23 @@
     const windNow = currentLevel.wind.x + Math.sin(elapsed * 1.1) * currentLevel.wind.gust;
     drone.vx += windNow * dt * 0.9;
 
-    // Air drag
-    const drag = Math.pow(0.22, dt);
+    // Air drag (extra damping when no input for crisp stopping)
+    const drag = (ax === 0 && ay === 0) ? Math.pow(0.08, dt) : Math.pow(0.24, dt);
     drone.vx *= drag;
     drone.vy *= drag;
+
+    // Cap max flight speed for predictable, responsive handling
+    const maxSpeed = boosting ? 430 : 310;
+    const speed = Math.hypot(drone.vx, drone.vy);
+    if (speed > maxSpeed) {
+      drone.vx = (drone.vx / speed) * maxSpeed;
+      drone.vy = (drone.vy / speed) * maxSpeed;
+    }
 
     // Move
     drone.x += drone.vx * dt;
     drone.y += drone.vy * dt;
-    drone.tilt = Math.max(-0.34, Math.min(0.34, drone.vx / 520));
+    drone.tilt = Math.max(-0.34, Math.min(0.34, drone.vx / 480));
 
     // Battery drain / thruster dust
     const moving = ax !== 0 || ay !== 0;
@@ -580,13 +588,13 @@
       });
     }
 
-    // World bounds
-    if (drone.x < 24) { drone.x = 24; drone.vx = Math.abs(drone.vx) * 0.4; }
-    if (drone.x > W - 24) { drone.x = W - 24; drone.vx = -Math.abs(drone.vx) * 0.4; }
-    if (drone.y < 22) { drone.y = 22; drone.vy = Math.abs(drone.vy) * 0.4; }
-    if (drone.y > H - 18) {
-      drone.y = H - 18;
-      drone.vy = -Math.abs(drone.vy) * 0.35;
+    // World bounds (aligned inside arena border & caution strip)
+    if (drone.x < 30) { drone.x = 30; drone.vx = Math.abs(drone.vx) * 0.3; }
+    if (drone.x > W - 30) { drone.x = W - 30; drone.vx = -Math.abs(drone.vx) * 0.3; }
+    if (drone.y < 28) { drone.y = 28; drone.vy = Math.abs(drone.vy) * 0.3; }
+    if (drone.y > H - 24) {
+      drone.y = H - 24;
+      drone.vy = -Math.abs(drone.vy) * 0.25;
       damageDrone(18, 'Crashed below sea level.');
     }
 

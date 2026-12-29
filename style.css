@@ -632,8 +632,27 @@ kbd {
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.live-controls {
+  display: flex;
+  align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+.live-controls > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #cbd5e1;
+  font-weight: 600;
+}
+
+.hint-sep {
+  opacity: 0.45;
 }
 
 @media (max-width: 720px) {
