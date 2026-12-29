@@ -512,6 +512,16 @@
 
   // --- Update Loop ---
   function update(dt) {
+    if (mode === 'menu') {
+      elapsed += dt;
+      rotorAngle += dt * 36;
+      // Gentle cinematic drone hover on the title screen
+      drone.x = 560 + Math.sin(elapsed * 0.7) * 140;
+      drone.y = 175 + Math.sin(elapsed * 1.6) * 22;
+      drone.tilt = Math.cos(elapsed * 0.7) * 0.14;
+      for (const s of survivors) s.phase += dt * 4;
+      return;
+    }
     if (mode !== 'playing') return;
     elapsed += dt;
     rotorAngle += dt * 42;
@@ -1050,6 +1060,24 @@
     }
 
     drawDarknessOverlay();
+
+    // Subtle searchlight beam on title screen
+    if (mode === 'menu') {
+      ctx.save();
+      const beam = ctx.createLinearGradient(drone.x, drone.y + 8, drone.x - 10, drone.y + 220);
+      beam.addColorStop(0, 'rgba(125, 211, 252, 0.36)');
+      beam.addColorStop(1, 'rgba(125, 211, 252, 0)');
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(drone.x - 8, drone.y + 10);
+      ctx.lineTo(drone.x + 8, drone.y + 10);
+      ctx.lineTo(drone.x + 95, drone.y + 230);
+      ctx.lineTo(drone.x - 115, drone.y + 230);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 

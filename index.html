@@ -44,23 +44,68 @@
       <canvas id="gameCanvas" width="1024" height="640"></canvas>
 
       <!-- Title / Start Overlay -->
-      <section class="overlay" id="overlayStart">
-        <div class="overlay-card">
-          <div class="badge">RESCUE UNIT // MK-IV</div>
-          <h1>EMERGENCY <span>DRONE</span></h1>
-          <p class="subtitle">
-            Pilot your rescue drone through hazardous skies. Hover near stranded survivors to winch them aboard, then return safely to the <strong>H</strong> helipad.
-          </p>
-          <div class="controls-grid">
-            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Fly Drone</span></div>
-            <div><kbd>Space</kbd> / <kbd>Shift</kbd><span>Turbo Boost</span></div>
-            <div><kbd>R</kbd><span>Restart Level</span></div>
-            <div><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
+      <section class="overlay overlay-title" id="overlayStart">
+        <div class="title-layout">
+          <div class="title-hero">
+            <div class="brand-row">
+              <span class="badge-live"><i class="pulse-dot"></i> LIVE DISPATCH</span>
+              <span class="badge">UNIT MK-IV</span>
+            </div>
+            <h1 class="hero-title">
+              <span class="hero-top">EMERGENCY</span>
+              <span class="hero-main">DRONE</span>
+            </h1>
+            <p class="hero-tagline">
+              High-stakes aerial search &amp; rescue across 6 hazardous sectors.
+            </p>
+            <div class="btn-row start-actions">
+              <button id="btnPlay" class="btn btn-launch">
+                <span>▶</span> LAUNCH MISSION
+              </button>
+              <button id="btnLevels" class="btn btn-secondary">SELECT SECTOR</button>
+            </div>
+            <div class="hero-stats">
+              <div><strong>6</strong><span>SECTORS</span></div>
+              <div><strong>27</strong><span>CIVILIANS</span></div>
+              <div><strong>18</strong><span>STARS</span></div>
+            </div>
           </div>
-          <div class="btn-row">
-            <button id="btnPlay" class="btn btn-primary">LAUNCH MISSION</button>
-            <button id="btnLevels" class="btn btn-secondary">SELECT LEVEL</button>
-          </div>
+
+          <aside class="briefing-card" aria-label="Mission Instructions">
+            <div class="briefing-header">
+              <span>FLIGHT BRIEFING</span>
+              <span class="briefing-code">OP-SOS</span>
+            </div>
+            <ul class="mission-steps">
+              <li>
+                <span class="step-icon icon-amber">SOS</span>
+                <div>
+                  <strong>Locate Survivors</strong>
+                  <p>Hover near waving civilians to auto-winch them aboard.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-icon icon-green">H</span>
+                <div>
+                  <strong>Return to Base</strong>
+                  <p>Land on the green helipad to drop off, repair hull &amp; recharge.</p>
+                </div>
+              </li>
+              <li>
+                <span class="step-icon icon-red">!</span>
+                <div>
+                  <strong>Avoid Hazards</strong>
+                  <p>Watch out for wind, fire vents, live wires, patrols &amp; debris.</p>
+                </div>
+              </li>
+            </ul>
+            <div class="controls-mini">
+              <div><kbd>WASD</kbd>/<kbd>Arrows</kbd><span>Fly</span></div>
+              <div><kbd>Space</kbd>/<kbd>Shift</kbd><span>Boost</span></div>
+              <div><kbd>R</kbd><span>Restart</span></div>
+              <div><kbd>P</kbd><span>Pause</span></div>
+            </div>
+          </aside>
         </div>
       </section>
 
