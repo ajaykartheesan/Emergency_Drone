@@ -339,6 +339,8 @@
   let screenShake = 0;
   let lightningAlpha = 0;
   let debrisTimer = 0;
+  let autoNextTimer = null;
+  let autoNextSecs = 0;
 
   const drone = {
     x: 120,
@@ -404,7 +406,15 @@
     });
   }
 
+  function clearAutoNext() {
+    if (autoNextTimer) {
+      clearInterval(autoNextTimer);
+      autoNextTimer = null;
+    }
+  }
+
   function startLevel(idx) {
+    clearAutoNext();
     levelIdx = idx;
     const src = LEVELS[idx];
     currentLevel = src;
@@ -528,7 +538,20 @@
       document.getElementById('clearStars').textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       document.getElementById('clearTime').textContent = formatTime(elapsed);
       document.getElementById('clearHull').textContent = `${Math.round(drone.hull)}%`;
-      document.getElementById('clearScore').textContent = String(levelScore);
+      document.getElementById('clearScore').textContent = String(totalScore);
+      const nextBtn = document.getElementById('btnNextLevel');
+      autoNextSecs = 3;
+      nextBtn.textContent = `NEXT LEVEL (${autoNextSecs}s)`;
+      clearAutoNext();
+      autoNextTimer = setInterval(() => {
+        autoNextSecs -= 1;
+        if (autoNextSecs <= 0) {
+          clearAutoNext();
+          if (mode === 'clear') startLevel(levelIdx + 1);
+        } else {
+          nextBtn.textContent = `NEXT LEVEL (${autoNextSecs}s)`;
+        }
+      }, 1000);
       showOnly(overlayClear);
     }
     updateHUD();
