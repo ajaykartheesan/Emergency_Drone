@@ -302,9 +302,7 @@
         { type: 'fire', x: 168, y: 560, w: 28, h: 190, period: 2.5, offset: 0.2 },
         { type: 'fire', x: 345, y: 560, w: 30, h: 170, period: 2.9, offset: 1.3 },
         { type: 'fire', x: 642, y: 560, w: 30, h: 170, period: 2.6, offset: 0.8 },
-        { type: 'fire', x: 824, y: 560, w: 28, h: 190, period: 3.1, offset: 1.8 },
-        { type: 'wire', x1: 330, y1: 430, x2: 448, y2: 310 },
-        { type: 'wire', x1: 576, y1: 310, x2: 690, y2: 430 }
+        { type: 'fire', x: 824, y: 560, w: 28, h: 190, period: 3.1, offset: 1.8 }
       ],
       patrols: [
         { x: 220, y: 120, vx: 145, vy: 0, minX: 160, maxX: 840, r: 16 },
@@ -315,14 +313,20 @@
 
   // --- Progress persistence (in-memory + localStorage safe) ---
   let levelStars = Array(LEVELS.length).fill(0);
+  let unlockedLevel = 0; // 0-indexed: only Level 1 unlocked initially
   try {
     const saved = JSON.parse(localStorage.getItem('emergency_drone_stars') || 'null');
     if (Array.isArray(saved) && saved.length === LEVELS.length) levelStars = saved;
+    const savedUnlock = parseInt(localStorage.getItem('emergency_drone_unlocked') || '0', 10);
+    if (!Number.isNaN(savedUnlock) && savedUnlock >= 0 && savedUnlock < LEVELS.length) {
+      unlockedLevel = savedUnlock;
+    }
   } catch {}
 
   function saveStars() {
     try {
       localStorage.setItem('emergency_drone_stars', JSON.stringify(levelStars));
+      localStorage.setItem('emergency_drone_unlocked', String(unlockedLevel));
     } catch {}
   }
 
@@ -390,18 +394,22 @@
     levelGrid.innerHTML = '';
     LEVELS.forEach((lvl, i) => {
       const btn = document.createElement('button');
-      btn.className = 'level-tile';
+      const locked = i > unlockedLevel;
+      btn.className = locked ? 'level-tile locked' : 'level-tile';
+      btn.disabled = locked;
       const stars = levelStars[i] || 0;
-      const starStr = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      const starStr = locked ? '🔒' : ('★'.repeat(stars) + '☆'.repeat(3 - stars));
       btn.innerHTML = `
-        <div class="num">LEVEL ${i + 1}</div>
+        <div class="num">LEVEL ${i + 1}${locked ? ' · LOCKED' : ''}</div>
         <div class="name">${lvl.name}</div>
         <div class="meta"><span>${lvl.survivors.length} SOS</span><span>${starStr}</span></div>
       `;
-      btn.addEventListener('click', () => {
-        sfx.unlock();
-        startLevel(i);
-      });
+      if (!locked) {
+        btn.addEventListener('click', () => {
+          sfx.unlock();
+          startLevel(i);
+        });
+      }
       levelGrid.appendChild(btn);
     });
   }
@@ -526,8 +534,11 @@
     if (drone.hull >= 80 && elapsed <= currentLevel.parTime) stars = 3;
     if (stars > levelStars[levelIdx]) {
       levelStars[levelIdx] = stars;
-      saveStars();
     }
+    if (levelIdx + 1 > unlockedLevel && levelIdx + 1 < LEVELS.length) {
+      unlockedLevel = levelIdx + 1;
+    }
+    saveStars();
 
     if (levelIdx === LEVELS.length - 1) {
       mode = 'victory';
@@ -739,10 +750,10 @@
         drone.carrying.state = 'rescued';
         drone.carrying = null;
         drone.hull = Math.min(100, drone.hull + 8);
-        levelScore += 250;
+        levelScore += 100;
         sfx.deliver();
         spawnParticles(pad.x + pad.w / 2, pad.y - 10, '#34d399', 20, 150);
-        callouts.push({ x: pad.x + pad.w / 2, y: pad.y - 36, text: 'DELIVERED! +250', color: '#34d399', life: 1.4, maxLife: 1.4 });
+        callouts.push({ x: pad.x + pad.w / 2, y: pad.y - 36, text: '+100 RESCUED!', color: '#34d399', life: 1.4, maxLife: 1.4 });
 
         if (survivors.every(s => s.state === 'rescued')) {
           triggerClear();
@@ -765,10 +776,9 @@
         const d = Math.hypot(drone.x - s.x, drone.y - (s.y - 8));
         if (!s.detected && d < SCAN_RADIUS) {
           s.detected = true;
-          levelScore += 50;
           sfx.detect();
           spawnParticles(s.x, s.y - 14, '#38bdf8', 10, 80);
-          callouts.push({ x: s.x, y: s.y - 54, text: 'FOUND! +50', color: '#34d399', life: 1.2, maxLife: 1.2 });
+          callouts.push({ x: s.x, y: s.y - 54, text: 'FOUND!', color: '#34d399', life: 1.2, maxLife: 1.2 });
         }
         if (!drone.carrying && d < 58 && s.detected) {
           s.rescueProgress = Math.min(1, s.rescueProgress + dt / 1.1);
@@ -776,10 +786,9 @@
             s.rescueProgress = 1;
             s.state = 'carried';
             drone.carrying = s;
-            levelScore += 100;
             sfx.pickup();
             spawnParticles(s.x, s.y - 10, '#fbbf24', 14, 95);
-            callouts.push({ x: s.x, y: s.y - 54, text: 'WINCHED! +100', color: '#fbbf24', life: 1.2, maxLife: 1.2 });
+            callouts.push({ x: s.x, y: s.y - 54, text: 'WINCHED!', color: '#fbbf24', life: 1.2, maxLife: 1.2 });
           }
         } else if (s.rescueProgress > 0) {
           s.rescueProgress = Math.max(0, s.rescueProgress - dt * 0.55);
