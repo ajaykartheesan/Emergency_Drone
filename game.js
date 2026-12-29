@@ -144,8 +144,14 @@
         { x: 910, y: 246 },
         { x: 315, y: 166 }
       ],
-      hazards: [],
-      patrols: []
+      hazards: [
+        { type: 'fire', x: 202, y: 560, w: 28, h: 170, period: 3.4, offset: 0.0 },
+        { type: 'fire', x: 626, y: 560, w: 28, h: 190, period: 3.0, offset: 1.4 },
+        { type: 'wire', x1: 370, y1: 210, x2: 640, y2: 185 }
+      ],
+      patrols: [
+        { x: 520, y: 295, vx: 92, vy: 0, minX: 380, maxX: 820, r: 15 }
+      ]
     },
     {
       name: 'Night Blackout',
