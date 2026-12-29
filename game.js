@@ -61,6 +61,9 @@
       this.tone(520, 0.12, 'triangle', 0.1, 780);
       setTimeout(() => this.tone(780, 0.14, 'triangle', 0.09, 1040), 90);
     }
+    detect() {
+      this.tone(880, 0.09, 'sine', 0.08, 1180);
+    }
     deliver() {
       this.tone(440, 0.12, 'sine', 0.1);
       setTimeout(() => this.tone(554, 0.12, 'sine', 0.1), 80);
@@ -327,6 +330,8 @@
   let patrols = [];
   let debris = [];
   let particles = [];
+  let callouts = [];
+  const SCAN_RADIUS = 135;
   let raindrops = Array.from({ length: 90 }, () => ({
     x: Math.random() * W,
     y: Math.random() * H,
@@ -397,12 +402,14 @@
       x: s.x,
       y: s.y,
       state: 'waiting', // waiting | carried | rescued
+      detected: false,
       phase: Math.random() * Math.PI * 2
     }));
 
     patrols = src.patrols.map(p => ({ ...p }));
     debris = [];
     particles = [];
+    callouts = [];
 
     hudLevel.textContent = `${idx + 1} / ${LEVELS.length}`;
     levelBanner.textContent = `Level ${idx + 1}: ${src.name}`;
@@ -670,17 +677,25 @@
       return;
     }
 
-    // Survivor pickup (auto-winch when hovering close)
+    // Survivor detection (radar scan) & pickup (auto-winch when hovering close)
     for (const s of survivors) {
       s.phase += dt * 4;
-      if (s.state === 'waiting' && !drone.carrying) {
+      if (s.state === 'waiting') {
         const d = Math.hypot(drone.x - s.x, drone.y - (s.y - 8));
-        if (d < 46) {
+        if (!s.detected && d < SCAN_RADIUS) {
+          s.detected = true;
+          levelScore += 50;
+          sfx.detect();
+          spawnParticles(s.x, s.y - 14, '#38bdf8', 10, 80);
+          callouts.push({ x: s.x, y: s.y - 54, text: 'FOUND! +50', color: '#34d399', life: 1.2, maxLife: 1.2 });
+        }
+        if (!drone.carrying && d < 46) {
           s.state = 'carried';
           drone.carrying = s;
           levelScore += 100;
           sfx.pickup();
           spawnParticles(s.x, s.y - 10, '#fbbf24', 12, 90);
+          callouts.push({ x: s.x, y: s.y - 50, text: 'WINCHED +100', color: '#fbbf24', life: 1.1, maxLife: 1.1 });
         }
       } else if (s.state === 'carried') {
         s.x += (drone.x - s.x) * Math.min(1, dt * 10);
@@ -761,6 +776,14 @@
       p.x += p.vx * dt;
       p.y += p.vy * dt;
       p.vy += 120 * dt;
+    }
+
+    // Floating callouts
+    for (let i = callouts.length - 1; i >= 0; i--) {
+      const c = callouts[i];
+      c.life -= dt;
+      if (c.life <= 0) { callouts.splice(i, 1); continue; }
+      c.y -= 28 * dt;
     }
 
     updateHUD();
@@ -982,33 +1005,49 @@
 
       if (s.state === 'waiting') {
         // Soft vertical SOS light beam for instant spotting
+        const isLocked = s.detected;
         const beamGrad = ctx.createLinearGradient(s.x, s.y, s.x, s.y - 78);
-        beamGrad.addColorStop(0, 'rgba(251, 191, 36, 0.34)');
-        beamGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        beamGrad.addColorStop(0, isLocked ? 'rgba(52, 211, 153, 0.36)' : 'rgba(251, 191, 36, 0.34)');
+        beamGrad.addColorStop(1, isLocked ? 'rgba(52, 211, 153, 0)' : 'rgba(251, 191, 36, 0)');
         ctx.fillStyle = beamGrad;
         ctx.fillRect(s.x - 10, s.y - 78, 20, 78);
 
         // Pulsing SOS target ring
         const pulse = 15 + ((elapsed * 28 + s.phase * 10) % 26);
-        ctx.strokeStyle = `rgba(251, 191, 36, ${Math.max(0, 1 - (pulse - 15) / 26)})`;
+        ctx.strokeStyle = isLocked
+          ? `rgba(52, 211, 153, ${Math.max(0, 1 - (pulse - 15) / 26)})`
+          : `rgba(251, 191, 36, ${Math.max(0, 1 - (pulse - 15) / 26)})`;
         ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(s.x, s.y - 10, pulse, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Crisp floating "SOS" badge
+        // Lock-on corner brackets when detected by drone scanner
+        if (isLocked) {
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2;
+          const bx = s.x - 18, by = s.y - 34, bw = 36, bh = 36, bl = 7;
+          ctx.beginPath();
+          ctx.moveTo(bx, by + bl); ctx.lineTo(bx, by); ctx.lineTo(bx + bl, by);
+          ctx.moveTo(bx + bw - bl, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + bl);
+          ctx.moveTo(bx, by + bh - bl); ctx.lineTo(bx, by + bh); ctx.lineTo(bx + bl, by + bh);
+          ctx.moveTo(bx + bw - bl, by + bh); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw, by + bh - bl);
+          ctx.stroke();
+        }
+
+        // Crisp floating badge ("SOS" or "FOUND")
         const bob = Math.sin(elapsed * 4 + s.phase) * 3;
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
-        ctx.strokeStyle = '#fbbf24';
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+        ctx.strokeStyle = isLocked ? '#34d399' : '#fbbf24';
         ctx.lineWidth = 1.2;
         ctx.beginPath();
-        ctx.roundRect(s.x - 16, s.y - 48 + bob, 32, 15, 4);
+        ctx.roundRect(s.x - 20, s.y - 48 + bob, 40, 15, 4);
         ctx.fill();
         ctx.stroke();
         ctx.font = 'bold 9px system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#fef08a';
-        ctx.fillText('SOS', s.x, s.y - 37.5 + bob);
+        ctx.fillStyle = isLocked ? '#6ee7b7' : '#fef08a';
+        ctx.fillText(isLocked ? 'FOUND' : 'SOS', s.x, s.y - 37.5 + bob);
       }
 
       // Ground shadow
@@ -1300,7 +1339,46 @@
     drawSurvivors();
     drawPatrols();
     drawDebris();
+
+    // Drone detection / scanner area (visible while flying)
+    if (mode === 'playing') {
+      const scanAngle = elapsed * 2.2;
+      const lockedNearby = survivors.some(
+        s => s.state === 'waiting' && Math.hypot(drone.x - s.x, drone.y - (s.y - 8)) < SCAN_RADIUS
+      );
+      ctx.save();
+      ctx.strokeStyle = lockedNearby ? 'rgba(52, 211, 153, 0.5)' : 'rgba(56, 189, 248, 0.28)';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(drone.x, drone.y, SCAN_RADIUS, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Rotating radar sweep wedge
+      ctx.fillStyle = lockedNearby ? 'rgba(52, 211, 153, 0.08)' : 'rgba(56, 189, 248, 0.06)';
+      ctx.beginPath();
+      ctx.moveTo(drone.x, drone.y);
+      ctx.arc(drone.x, drone.y, SCAN_RADIUS, scanAngle, scanAngle + 0.65);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
     drawDrone();
+
+    // Floating callouts ("FOUND! +50", "WINCHED +100")
+    for (const c of callouts) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, c.life / c.maxLife);
+      ctx.font = 'bold 13px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(c.text, c.x + 1, c.y + 1);
+      ctx.fillStyle = c.color;
+      ctx.fillText(c.text, c.x, c.y);
+      ctx.restore();
+    }
 
     // Particles
     for (const p of particles) {
