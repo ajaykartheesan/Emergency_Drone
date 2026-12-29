@@ -233,12 +233,12 @@
     {
       name: 'Stormfront Harbour',
       theme: 'storm',
-      parTime: 80,
-      timeLimit: 105,
-      wind: { x: 68, y: 0, gust: 40 },
+      parTime: 90,
+      timeLimit: 120,
+      wind: { x: 64, y: 0, gust: 38 },
       dark: false,
       rain: true,
-      debrisRate: 0,
+      debrisRate: 0.7,
       pad: { x: 54, y: 500, w: 112, h: 16 },
       chargePads: [{ x: 484, y: 380, w: 74, h: 12 }],
       buildings: [
@@ -252,17 +252,21 @@
         { x: 310, y: 436 },
         { x: 568, y: 382 },
         { x: 725, y: 276 },
+        { x: 688, y: 276 },
         { x: 920, y: 396 },
         { x: 970, y: 396 }
       ],
       hazards: [
         { type: 'wire', x1: 190, y1: 520, x2: 250, y2: 460 },
         { type: 'wire', x1: 600, y1: 410, x2: 660, y2: 310 },
-        { type: 'fire', x: 395, y: 560, w: 28, h: 170, period: 2.7, offset: 0.7 }
+        { type: 'wire', x1: 790, y1: 310, x2: 860, y2: 420 },
+        { type: 'fire', x: 395, y: 560, w: 28, h: 170, period: 2.7, offset: 0.7 },
+        { type: 'fire', x: 618, y: 560, w: 28, h: 195, period: 2.5, offset: 1.5 },
+        { type: 'fire', x: 814, y: 560, w: 28, h: 175, period: 2.9, offset: 0.2 }
       ],
       patrols: [
-        { x: 360, y: 175, vx: 130, vy: 0, minX: 190, maxX: 820, r: 16 },
-        { x: 720, y: 115, vx: -115, vy: 0, minX: 250, maxX: 900, r: 16 }
+        { x: 360, y: 175, vx: 135, vy: 0, minX: 190, maxX: 820, r: 16 },
+        { x: 720, y: 112, vx: -125, vy: 0, minX: 250, maxX: 900, r: 16 }
       ]
     },
     {
@@ -1422,7 +1426,29 @@
   }
 
   function drawTutorialBanner() {
-    if (mode !== 'playing' || levelIdx !== 0) return;
+    if (mode !== 'playing') return;
+    if (levelIdx === 4) {
+      const remaining = survivors.filter(s => s.state !== 'rescued').length;
+      ctx.save();
+      const bw = 470, bh = 36, bx = (W - bw) / 2, by = 18;
+      ctx.fillStyle = 'rgba(11, 18, 36, 0.88)';
+      ctx.strokeStyle = '#f97316';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, bw, bh, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fb923c';
+      ctx.fillText('OBJECTIVE', bx + 14, by + 22);
+      ctx.font = '600 13px system-ui, sans-serif';
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(`Locate & rescue all ${survivors.length} survivors (${remaining} remaining)`, bx + 84, by + 22.5);
+      ctx.restore();
+      return;
+    }
+    if (levelIdx !== 0) return;
 
     const rescuedCount = survivors.filter(s => s.state === 'rescued').length;
     const anyDetected = survivors.some(s => s.detected);
