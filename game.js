@@ -789,11 +789,48 @@
     ctx.fillRect(0, 0, W, H);
 
     // Distant silhouette skyline
-    ctx.fillStyle = 'rgba(8, 12, 24, 0.32)';
+    ctx.fillStyle = 'rgba(8, 12, 24, 0.36)';
     for (let i = 0; i < 16; i++) {
       const bx = i * 70 - 10;
       const bh = 120 + ((i * 53) % 140);
       ctx.fillRect(bx, H - bh, 56, bh);
+      // Rooftop aviation warning beacon
+      if (i % 3 === 0) {
+        const blink = Math.sin(elapsed * 4 + i) > 0.2;
+        ctx.fillStyle = blink ? 'rgba(248, 113, 113, 0.8)' : 'rgba(248, 113, 113, 0.2)';
+        ctx.beginPath();
+        ctx.arc(bx + 28, H - bh - 3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(8, 12, 24, 0.36)';
+      }
+    }
+
+    // Drifting smoke / cloud bands
+    ctx.fillStyle = theme === 'fire' || theme === 'quake'
+      ? 'rgba(255, 180, 120, 0.08)'
+      : 'rgba(226, 232, 240, 0.08)';
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 310 + elapsed * (14 + i * 3)) % (W + 260)) - 130;
+      const cy = 85 + i * 48;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 110 + i * 18, 22 + (i % 2) * 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle tactical grid overlay
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+    ctx.lineWidth = 1;
+    for (let gx = 64; gx < W; gx += 64) {
+      ctx.beginPath();
+      ctx.moveTo(gx, 0);
+      ctx.lineTo(gx, H);
+      ctx.stroke();
+    }
+    for (let gy = 64; gy < H; gy += 64) {
+      ctx.beginPath();
+      ctx.moveTo(0, gy);
+      ctx.lineTo(W, gy);
+      ctx.stroke();
     }
 
     // Subtle stars on night/storm
@@ -805,6 +842,52 @@
         ctx.fillRect(sx, sy, 2, 2);
       }
     }
+
+    // Ground / danger zone floor strip
+    ctx.fillStyle = theme === 'storm' ? 'rgba(14, 116, 144, 0.45)' : 'rgba(15, 23, 42, 0.65)';
+    ctx.fillRect(0, H - 18, W, 18);
+  }
+
+  function drawArenaBoundaries() {
+    // Hazard-striped top & bottom perimeter bars
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(2, 2, W - 4, H - 4);
+
+    // Subtle diagonal caution stripes at the bottom danger edge
+    ctx.fillStyle = 'rgba(251, 191, 36, 0.28)';
+    for (let sx = -18; sx < W + 18; sx += 28) {
+      ctx.beginPath();
+      ctx.moveTo(sx, H);
+      ctx.lineTo(sx + 12, H);
+      ctx.lineTo(sx + 20, H - 8);
+      ctx.lineTo(sx + 8, H - 8);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Corner HUD brackets for clear arena framing
+    const bl = 22;
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 3;
+    // Top-left
+    ctx.beginPath();
+    ctx.moveTo(6, 6 + bl); ctx.lineTo(6, 6); ctx.lineTo(6 + bl, 6);
+    // Top-right
+    ctx.moveTo(W - 6 - bl, 6); ctx.lineTo(W - 6, 6); ctx.lineTo(W - 6, 6 + bl);
+    // Bottom-left
+    ctx.moveTo(6, H - 6 - bl); ctx.lineTo(6, H - 6); ctx.lineTo(6 + bl, H - 6);
+    // Bottom-right
+    ctx.moveTo(W - 6 - bl, H - 6); ctx.lineTo(W - 6, H - 6); ctx.lineTo(W - 6, H - 6 - bl);
+    ctx.stroke();
+
+    // Small airspace label
+    ctx.font = 'bold 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.72)';
+    ctx.fillText('RESCUE AIRSPACE  //  BOUNDARY ACTIVE', 16, 20);
+    ctx.restore();
   }
 
   function drawBuildings(lvl) {
@@ -1060,6 +1143,7 @@
     }
 
     drawDarknessOverlay();
+    drawArenaBoundaries();
 
     // Subtle searchlight beam on title screen
     if (mode === 'menu') {
