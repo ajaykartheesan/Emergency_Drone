@@ -25,6 +25,7 @@
   const overlayVictory = document.getElementById('overlayVictory');
   const levelGrid = document.getElementById('levelGrid');
 
+  const btnHome = document.getElementById('btnHome');
   const btnMute = document.getElementById('btnMute');
   const btnRestart = document.getElementById('btnRestart');
   const btnPause = document.getElementById('btnPause');
@@ -1680,6 +1681,11 @@
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 
+  btnHome.addEventListener('click', () => {
+    clearAutoNext();
+    mode = 'menu';
+    showOnly(overlayStart);
+  });
   btnMute.addEventListener('click', () => {
     sfx.unlock();
     sfx.muted = !sfx.muted;
