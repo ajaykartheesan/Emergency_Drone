@@ -156,9 +156,9 @@
     {
       name: 'Night Blackout',
       theme: 'night',
-      parTime: 65,
-      timeLimit: 90,
-      wind: { x: 18, y: 0, gust: 14 },
+      parTime: 75,
+      timeLimit: 105,
+      wind: { x: 24, y: 0, gust: 18 },
       dark: true,
       rain: false,
       debrisRate: 0,
@@ -173,17 +173,22 @@
         { x: 860, y: 210, w: 164, h: 430 }
       ],
       survivors: [
+        { x: 112, y: 236 },
         { x: 280, y: 346 },
         { x: 512, y: 176 },
         { x: 750, y: 316 },
-        { x: 940, y: 196 }
+        { x: 940, y: 196 },
+        { x: 882, y: 196 }
       ],
       hazards: [
         { type: 'wire', x1: 160, y1: 270, x2: 220, y2: 380 },
         { type: 'wire', x1: 569, y1: 220, x2: 690, y2: 350 },
-        { type: 'wire', x1: 810, y1: 360, x2: 860, y2: 250 }
+        { type: 'wire', x1: 810, y1: 360, x2: 860, y2: 250 },
+        { type: 'fire', x: 350, y: 560, w: 28, h: 180, period: 3.1, offset: 0.6 }
       ],
-      patrols: []
+      patrols: [
+        { x: 280, y: 125, vx: 110, vy: 0, minX: 140, maxX: 830, r: 16 }
+      ]
     },
     {
       name: 'Blazing High-Rise',
