@@ -75,6 +75,11 @@ html, body {
 .accent-green { color: var(--green); }
 .accent-amber { color: var(--amber); }
 
+.timer-low {
+  color: var(--red);
+  animation: pulseBeacon 0.9s ease-in-out infinite;
+}
+
 .hud-meter {
   min-width: 108px;
 }

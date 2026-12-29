@@ -94,6 +94,7 @@
       name: 'Rooftop Evac',
       theme: 'dusk',
       parTime: 40,
+      timeLimit: 60,
       wind: { x: 0, y: 0, gust: 0 },
       dark: false,
       rain: false,
@@ -119,6 +120,7 @@
       name: 'Crosswind Canyon',
       theme: 'canyon',
       parTime: 55,
+      timeLimit: 80,
       wind: { x: -42, y: 0, gust: 22 },
       dark: false,
       rain: false,
@@ -147,6 +149,7 @@
       name: 'Night Blackout',
       theme: 'night',
       parTime: 65,
+      timeLimit: 90,
       wind: { x: 18, y: 0, gust: 14 },
       dark: true,
       rain: false,
@@ -178,6 +181,7 @@
       name: 'Blazing High-Rise',
       theme: 'fire',
       parTime: 70,
+      timeLimit: 95,
       wind: { x: -24, y: 0, gust: 18 },
       dark: false,
       rain: false,
@@ -212,6 +216,7 @@
       name: 'Stormfront Harbour',
       theme: 'storm',
       parTime: 80,
+      timeLimit: 105,
       wind: { x: 68, y: 0, gust: 40 },
       dark: false,
       rain: true,
@@ -246,6 +251,7 @@
       name: 'Megaquake Rescue',
       theme: 'quake',
       parTime: 95,
+      timeLimit: 120,
       wind: { x: -48, y: 0, gust: 32 },
       dark: false,
       rain: false,
@@ -306,6 +312,7 @@
   let totalScore = 0;
   let levelScore = 0;
   let elapsed = 0;
+  let timeLeft = 60;
   let rotorAngle = 0;
   let hitCooldown = 0;
   let screenShake = 0;
@@ -381,6 +388,7 @@
     const src = LEVELS[idx];
     currentLevel = src;
     elapsed = 0;
+    timeLeft = src.timeLimit || 60;
     levelScore = 0;
     hitCooldown = 0;
     screenShake = 0;
@@ -424,7 +432,8 @@
     hudRescued.textContent = `${rescued} / ${survivors.length}`;
     hullBar.style.width = `${Math.max(0, Math.min(100, drone.hull))}%`;
     battBar.style.width = `${Math.max(0, Math.min(100, drone.battery))}%`;
-    hudTime.textContent = formatTime(elapsed);
+    hudTime.textContent = formatTime(timeLeft);
+    hudTime.classList.toggle('timer-low', timeLeft <= 15 && mode === 'playing');
     hudScore.textContent = String(totalScore + levelScore);
   }
 
@@ -459,9 +468,11 @@
     }
   }
 
-  function triggerGameOver(reason) {
+  function triggerGameOver(reason, badge = 'SIGNAL LOST', title = 'DRONE DOWN') {
     mode = 'over';
     sfx.over();
+    document.getElementById('overBadge').textContent = badge;
+    document.getElementById('overTitle').textContent = title;
     document.getElementById('overReason').textContent = reason;
     showOnly(overlayOver);
     updateHUD();
@@ -532,6 +543,11 @@
     }
     if (mode !== 'playing') return;
     elapsed += dt;
+    timeLeft = Math.max(0, timeLeft - dt);
+    if (timeLeft <= 0) {
+      triggerGameOver('Time expired before all survivors were rescued.', 'TIME EXPIRED', 'MISSION FAILED');
+      return;
+    }
     rotorAngle += dt * 42;
     if (hitCooldown > 0) hitCooldown -= dt;
     if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 24);
