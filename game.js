@@ -628,30 +628,45 @@
       damageDrone(18, 'Crashed below sea level.');
     }
 
-    // Building collisions
-    const r = 15;
+    // Building collisions (accurate MTV push-out so drone never snags on corners)
+    const r = 14;
     for (const b of currentLevel.buildings) {
       if (circleRectHit(drone.x, drone.y, r, b)) {
-        const prevX = drone.x - drone.vx * dt;
-        const prevY = drone.y - drone.vy * dt;
+        const nx = Math.max(b.x, Math.min(drone.x, b.x + b.w));
+        const ny = Math.max(b.y, Math.min(drone.y, b.y + b.h));
+        let dx = drone.x - nx;
+        let dy = drone.y - ny;
+        const dist = Math.hypot(dx, dy);
         const impact = Math.hypot(drone.vx, drone.vy);
 
-        if (prevY <= b.y - 6) {
-          drone.y = b.y - r;
-          drone.vy = -Math.abs(drone.vy) * 0.15;
-          if (impact > 210) damageDrone(Math.min(28, impact * 0.07), 'Hard rooftop impact.');
-        } else if (prevX < b.x) {
-          drone.x = b.x - r;
-          drone.vx = -Math.abs(drone.vx) * 0.4;
-          if (impact > 160) damageDrone(12, 'Collided with building.');
-        } else if (prevX > b.x + b.w) {
-          drone.x = b.x + b.w + r;
-          drone.vx = Math.abs(drone.vx) * 0.4;
-          if (impact > 160) damageDrone(12, 'Collided with building.');
+        if (dist > 0.001) {
+          const overlap = r - dist;
+          dx /= dist;
+          dy /= dist;
+          drone.x += dx * overlap;
+          drone.y += dy * overlap;
+          // Reflect only the velocity component moving into the surface
+          const vn = drone.vx * dx + drone.vy * dy;
+          if (vn < 0) {
+            drone.vx -= 1.25 * vn * dx;
+            drone.vy -= 1.25 * vn * dy;
+          }
+          if (impact > 210 && Math.abs(dy) > 0.6 && dy < 0) {
+            damageDrone(Math.min(24, impact * 0.06), 'Hard rooftop impact.');
+          } else if (impact > 180) {
+            damageDrone(10, 'Collided with building.');
+          }
         } else {
-          drone.y = b.y + b.h + r;
-          drone.vy = Math.abs(drone.vy) * 0.3;
-          damageDrone(14, 'Collided with structure.');
+          // Fallback if center is inside rect: push out along shallowest axis
+          const left = Math.abs(drone.x - b.x);
+          const right = Math.abs(b.x + b.w - drone.x);
+          const top = Math.abs(drone.y - b.y);
+          const bottom = Math.abs(b.y + b.h - drone.y);
+          const m = Math.min(left, right, top, bottom);
+          if (m === top) { drone.y = b.y - r; drone.vy = -Math.abs(drone.vy) * 0.2; }
+          else if (m === bottom) { drone.y = b.y + b.h + r; drone.vy = Math.abs(drone.vy) * 0.2; }
+          else if (m === left) { drone.x = b.x - r; drone.vx = -Math.abs(drone.vx) * 0.3; }
+          else { drone.x = b.x + b.w + r; drone.vx = Math.abs(drone.vx) * 0.3; }
         }
       }
     }
@@ -733,21 +748,21 @@
       }
     }
 
-    // Hazards (fire vents & electric wires)
+    // Hazards (fire vents & electric wires — forgiving inner hitboxes)
     for (const h of currentLevel.hazards) {
       if (h.type === 'fire') {
         const cycle = (elapsed + h.offset) % h.period;
         const active = cycle < h.period * 0.52;
         if (active) {
-          const rect = { x: h.x, y: h.y - h.h, w: h.w, h: h.h };
-          if (circleRectHit(drone.x, drone.y, 13, rect)) {
-            damageDrone(22, 'Engulfed by flames.');
+          const rect = { x: h.x + 3, y: h.y - h.h + 8, w: Math.max(8, h.w - 6), h: Math.max(8, h.h - 8) };
+          if (circleRectHit(drone.x, drone.y, 12, rect)) {
+            damageDrone(20, 'Engulfed by flames.');
           }
         }
       } else if (h.type === 'wire') {
         const dist = pointSegDist(drone.x, drone.y, h.x1, h.y1, h.x2, h.y2);
-        if (dist < 14) {
-          damageDrone(20, 'Electrocuted by power line.', true);
+        if (dist < 12) {
+          damageDrone(18, 'Electrocuted by power line.', true);
         }
       }
     }
@@ -756,8 +771,8 @@
     for (const p of patrols) {
       p.x += p.vx * dt;
       if (p.x < p.minX || p.x > p.maxX) p.vx *= -1;
-      if (Math.hypot(drone.x - p.x, drone.y - p.y) < p.r + 14) {
-        damageDrone(22, 'Mid-air collision with rogue drone.');
+      if (Math.hypot(drone.x - p.x, drone.y - p.y) < p.r + 11) {
+        damageDrone(20, 'Mid-air collision with rogue drone.');
       }
     }
 
@@ -778,8 +793,8 @@
         const d = debris[i];
         d.y += d.vy * dt;
         d.rot += dt * 4;
-        if (Math.hypot(drone.x - d.x, drone.y - d.y) < d.r + 13) {
-          damageDrone(18, 'Struck by falling debris.');
+        if (Math.hypot(drone.x - d.x, drone.y - d.y) < d.r + 11) {
+          damageDrone(16, 'Struck by falling debris.');
           debris.splice(i, 1);
           continue;
         }
