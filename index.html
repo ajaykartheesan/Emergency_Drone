@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Emergency Drone — 2D Rescue</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-bar" aria-label="Game HUD">
+      <div class="hud-group">
+        <span class="hud-label">LEVEL</span>
+        <span class="hud-value" id="hudLevel">1 / 6</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">RESCUED</span>
+        <span class="hud-value accent-cyan" id="hudRescued">0 / 3</span>
+      </div>
+      <div class="hud-group hud-meter">
+        <span class="hud-label">HULL</span>
+        <div class="meter-track"><div class="meter-fill hull-fill" id="hullBar"></div></div>
+      </div>
+      <div class="hud-group hud-meter">
+        <span class="hud-label">BATT</span>
+        <div class="meter-track"><div class="meter-fill batt-fill" id="battBar"></div></div>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">TIME</span>
+        <span class="hud-value" id="hudTime">00:00</span>
+      </div>
+      <div class="hud-group">
+        <span class="hud-label">SCORE</span>
+        <span class="hud-value accent-amber" id="hudScore">0</span>
+      </div>
+      <div class="hud-actions">
+        <button id="btnMute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+        <button id="btnRestart" class="icon-btn" title="Restart Level (R)" aria-label="Restart Level">↻</button>
+        <button id="btnPause" class="icon-btn" title="Pause (P)" aria-label="Pause">⏸</button>
+      </div>
+    </header>
+
+    <main class="stage-wrap">
+      <canvas id="gameCanvas" width="1024" height="640"></canvas>
+
+      <!-- Title / Start Overlay -->
+      <section class="overlay" id="overlayStart">
+        <div class="overlay-card">
+          <div class="badge">RESCUE UNIT // MK-IV</div>
+          <h1>EMERGENCY <span>DRONE</span></h1>
+          <p class="subtitle">
+            Pilot your rescue drone through hazardous skies. Hover near stranded survivors to winch them aboard, then return safely to the <strong>H</strong> helipad.
+          </p>
+          <div class="controls-grid">
+            <div><kbd>WASD</kbd> / <kbd>Arrows</kbd><span>Fly Drone</span></div>
+            <div><kbd>Space</kbd> / <kbd>Shift</kbd><span>Turbo Boost</span></div>
+            <div><kbd>R</kbd><span>Restart Level</span></div>
+            <div><kbd>P</kbd> / <kbd>Esc</kbd><span>Pause</span></div>
+          </div>
+          <div class="btn-row">
+            <button id="btnPlay" class="btn btn-primary">LAUNCH MISSION</button>
+            <button id="btnLevels" class="btn btn-secondary">SELECT LEVEL</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Select Overlay -->
+      <section class="overlay hidden" id="overlayLevels">
+        <div class="overlay-card wide">
+          <h2>SELECT MISSION</h2>
+          <div class="level-grid" id="levelGrid"></div>
+          <div class="btn-row">
+            <button id="btnBackTitle" class="btn btn-secondary">BACK</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section class="overlay hidden" id="overlayPause">
+        <div class="overlay-card">
+          <h2>PAUSED</h2>
+          <div class="btn-row">
+            <button id="btnResume" class="btn btn-primary">RESUME</button>
+            <button id="btnPauseRestart" class="btn btn-secondary">RESTART</button>
+            <button id="btnPauseLevels" class="btn btn-secondary">LEVELS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Level Complete Overlay -->
+      <section class="overlay hidden" id="overlayClear">
+        <div class="overlay-card">
+          <div class="badge success">MISSION COMPLETE</div>
+          <h2 id="clearTitle">SECTOR CLEARED</h2>
+          <div class="stars" id="clearStars">★★★</div>
+          <div class="stats-row">
+            <div><span>TIME</span><strong id="clearTime">00:00</strong></div>
+            <div><span>HULL</span><strong id="clearHull">100%</strong></div>
+            <div><span>SCORE</span><strong id="clearScore">0</strong></div>
+          </div>
+          <div class="btn-row">
+            <button id="btnNextLevel" class="btn btn-primary">NEXT LEVEL</button>
+            <button id="btnClearReplay" class="btn btn-secondary">REPLAY</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section class="overlay hidden" id="overlayOver">
+        <div class="overlay-card">
+          <div class="badge danger" id="overBadge">SIGNAL LOST</div>
+          <h2 id="overTitle">DRONE DOWN</h2>
+          <p class="subtitle" id="overReason">Hull integrity breached.</p>
+          <div class="btn-row">
+            <button id="btnRetry" class="btn btn-primary">TRY AGAIN</button>
+            <button id="btnOverLevels" class="btn btn-secondary">LEVELS</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- All Levels Victory Overlay -->
+      <section class="overlay hidden" id="overlayVictory">
+        <div class="overlay-card">
+          <div class="badge success">ALL SECTORS SAVED</div>
+          <h2>HERO OF THE SKIES</h2>
+          <p class="subtitle">Every stranded survivor has been brought home safely.</p>
+          <div class="stats-row">
+            <div><span>TOTAL SCORE</span><strong id="victoryScore">0</strong></div>
+            <div><span>LEVELS</span><strong>6 / 6</strong></div>
+          </div>
+          <div class="btn-row">
+            <button id="btnPlayAgain" class="btn btn-primary">PLAY AGAIN</button>
+            <button id="btnVictoryLevels" class="btn btn-secondary">LEVELS</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="hint-bar">
+      <span>Hover over waving survivors (<strong class="accent-amber">SOS</strong>) to auto-winch</span>
+      <span>•</span>
+      <span>Land on green <strong class="accent-green">H</strong> pad to drop off &amp; recharge</span>
+      <span>•</span>
+      <span id="levelBanner">Level 1: Rooftop Evac</span>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
