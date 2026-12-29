@@ -11,6 +11,8 @@
   const hudRescued = document.getElementById('hudRescued');
   const hullBar = document.getElementById('hullBar');
   const battBar = document.getElementById('battBar');
+  const missionBar = document.getElementById('missionBar');
+  const hudProgressPct = document.getElementById('hudProgressPct');
   const hudTime = document.getElementById('hudTime');
   const hudScore = document.getElementById('hudScore');
   const levelBanner = document.getElementById('levelBanner');
@@ -429,7 +431,11 @@
 
   function updateHUD() {
     const rescued = survivors.filter(s => s.state === 'rescued').length;
+    const total = survivors.length || 1;
+    const pct = Math.round((rescued / total) * 100);
     hudRescued.textContent = `${rescued} / ${survivors.length}`;
+    if (missionBar) missionBar.style.width = `${pct}%`;
+    if (hudProgressPct) hudProgressPct.textContent = `${pct}%`;
     hullBar.style.width = `${Math.max(0, Math.min(100, drone.hull))}%`;
     battBar.style.width = `${Math.max(0, Math.min(100, drone.battery))}%`;
     hudTime.textContent = formatTime(timeLeft);

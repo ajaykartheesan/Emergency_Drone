@@ -107,6 +107,17 @@ html, body {
   background: linear-gradient(90deg, #0ea5e9, #38bdf8, #7dd3fc);
 }
 
+.mission-fill {
+  background: linear-gradient(90deg, #10b981, #34d399, #6ee7b7);
+  width: 0%;
+}
+
+.hud-pct {
+  font-style: normal;
+  color: var(--green);
+  margin-left: 4px;
+}
+
 .hud-actions {
   display: flex;
   gap: 6px;
