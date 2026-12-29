@@ -232,12 +232,12 @@
     {
       name: 'Stormfront Harbour',
       theme: 'storm',
-      parTime: 92,
-      timeLimit: 130,
-      wind: { x: 48, y: 0, gust: 28 },
+      parTime: 88,
+      timeLimit: 115,
+      wind: { x: 58, y: 0, gust: 34 },
       dark: false,
       rain: true,
-      debrisRate: 0.45,
+      debrisRate: 0.65,
       pad: { x: 54, y: 500, w: 112, h: 16 },
       chargePads: [{ x: 484, y: 380, w: 74, h: 12 }],
       buildings: [
@@ -264,19 +264,19 @@
         { type: 'fire', x: 814, y: 560, w: 28, h: 175, period: 2.9, offset: 0.2 }
       ],
       patrols: [
-        { x: 360, y: 175, vx: 135, vy: 0, minX: 190, maxX: 820, r: 16 },
-        { x: 720, y: 112, vx: -125, vy: 0, minX: 250, maxX: 900, r: 16 }
+        { x: 360, y: 175, vx: 155, vy: 0, minX: 190, maxX: 820, r: 16 },
+        { x: 720, y: 112, vx: -145, vy: 0, minX: 250, maxX: 900, r: 16 }
       ]
     },
     {
       name: 'Megaquake Rescue',
       theme: 'quake',
-      parTime: 95,
-      timeLimit: 120,
-      wind: { x: -48, y: 0, gust: 32 },
+      parTime: 88,
+      timeLimit: 105,
+      wind: { x: -58, y: 0, gust: 36 },
       dark: false,
       rain: false,
-      debrisRate: 1.7,
+      debrisRate: 2.1,
       pad: { x: 458, y: 540, w: 108, h: 16 },
       chargePads: [
         { x: 48, y: 214, w: 68, h: 12 },
@@ -305,8 +305,8 @@
         { type: 'fire', x: 824, y: 560, w: 28, h: 190, period: 3.1, offset: 1.8 }
       ],
       patrols: [
-        { x: 220, y: 120, vx: 145, vy: 0, minX: 160, maxX: 840, r: 16 },
-        { x: 760, y: 185, vx: -135, vy: 0, minX: 180, maxX: 830, r: 16 }
+        { x: 220, y: 120, vx: 165, vy: 0, minX: 160, maxX: 840, r: 16 },
+        { x: 760, y: 185, vx: -155, vy: 0, minX: 180, maxX: 830, r: 16 }
       ]
     }
   ];
@@ -524,10 +524,10 @@
   function triggerClear() {
     mode = 'clear';
     sfx.win();
-    const hullBonus = Math.round(drone.hull * 5);
-    const timeBonus = Math.max(0, Math.round((currentLevel.parTime - elapsed) * 15));
-    levelScore += hullBonus + timeBonus;
-    totalScore += levelScore;
+      const hullBonus = 0;
+      const timeBonus = 0;
+      levelScore += hullBonus + timeBonus;
+      totalScore += levelScore;
 
     let stars = 1;
     if (drone.hull >= 50 && elapsed <= currentLevel.parTime * 1.4) stars = 2;
@@ -1692,6 +1692,15 @@
   });
 
   document.getElementById('btnPlay').addEventListener('click', () => { sfx.unlock(); totalScore = 0; startLevel(0); });
+  document.getElementById('btnNewGame').addEventListener('click', () => {
+    sfx.unlock();
+    totalScore = 0;
+    unlockedLevel = 0;
+    levelStars = Array(LEVELS.length).fill(0);
+    saveStars();
+    renderLevelGrid();
+    startLevel(0);
+  });
   document.getElementById('btnLevels').addEventListener('click', () => { renderLevelGrid(); showOnly(overlayLevels); });
   document.getElementById('btnBackTitle').addEventListener('click', () => showOnly(overlayStart));
   document.getElementById('btnResume').addEventListener('click', () => { mode = 'playing'; showOnly(null); });
