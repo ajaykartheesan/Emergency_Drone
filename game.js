@@ -663,6 +663,7 @@
         levelScore += 250;
         sfx.deliver();
         spawnParticles(pad.x + pad.w / 2, pad.y - 10, '#34d399', 20, 150);
+        callouts.push({ x: pad.x + pad.w / 2, y: pad.y - 36, text: 'DELIVERED! +250', color: '#34d399', life: 1.4, maxLife: 1.4 });
 
         if (survivors.every(s => s.state === 'rescued')) {
           triggerClear();
