@@ -981,30 +981,83 @@
       if (s.state === 'rescued') continue;
 
       if (s.state === 'waiting') {
-        // Pulsing SOS ring
-        const pulse = 14 + ((elapsed * 28 + s.phase * 10) % 24);
-        ctx.strokeStyle = `rgba(251, 191, 36, ${Math.max(0, 1 - (pulse - 14) / 24)})`;
-        ctx.lineWidth = 2;
+        // Soft vertical SOS light beam for instant spotting
+        const beamGrad = ctx.createLinearGradient(s.x, s.y, s.x, s.y - 78);
+        beamGrad.addColorStop(0, 'rgba(251, 191, 36, 0.34)');
+        beamGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = beamGrad;
+        ctx.fillRect(s.x - 10, s.y - 78, 20, 78);
+
+        // Pulsing SOS target ring
+        const pulse = 15 + ((elapsed * 28 + s.phase * 10) % 26);
+        ctx.strokeStyle = `rgba(251, 191, 36, ${Math.max(0, 1 - (pulse - 15) / 26)})`;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.arc(s.x, s.y - 8, pulse, 0, Math.PI * 2);
+        ctx.arc(s.x, s.y - 10, pulse, 0, Math.PI * 2);
         ctx.stroke();
+
+        // Crisp floating "SOS" badge
+        const bob = Math.sin(elapsed * 4 + s.phase) * 3;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(s.x - 16, s.y - 48 + bob, 32, 15, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = 'bold 9px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fef08a';
+        ctx.fillText('SOS', s.x, s.y - 37.5 + bob);
       }
 
-      // Simple stick-figure survivor in bright orange jacket
-      const wave = s.state === 'waiting' ? Math.sin(s.phase) * 6 : 0;
-      ctx.fillStyle = '#fb923c';
-      ctx.fillRect(s.x - 5, s.y - 14, 10, 14);
+      // Ground shadow
+      if (s.state === 'waiting') {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+        ctx.beginPath();
+        ctx.ellipse(s.x, s.y, 10, 3.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Survivor silhouette with high-contrast rescue vest
+      const wave = s.state === 'waiting' ? Math.sin(s.phase * 1.4) * 7 : 2;
+      // Legs
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(s.x - 3, s.y - 7); ctx.lineTo(s.x - 4, s.y);
+      ctx.moveTo(s.x + 3, s.y - 7); ctx.lineTo(s.x + 4, s.y);
+      ctx.stroke();
+
+      // Torso (bright orange jacket + reflective yellow stripe)
+      ctx.fillStyle = '#f97316';
+      ctx.beginPath();
+      ctx.roundRect(s.x - 6, s.y - 19, 12, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.fillRect(s.x - 6, s.y - 13, 12, 2.5);
+
+      // Head
       ctx.fillStyle = '#fde68a';
       ctx.beginPath();
-      ctx.arc(s.x, s.y - 19, 5, 0, Math.PI * 2);
+      ctx.arc(s.x, s.y - 24, 5.5, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 2.5;
+
+      // Hardhat / rescue cap
+      ctx.fillStyle = '#ef4444';
       ctx.beginPath();
-      ctx.moveTo(s.x - 5, s.y - 11);
-      ctx.lineTo(s.x - 11, s.y - 18 + wave);
-      ctx.moveTo(s.x + 5, s.y - 11);
-      ctx.lineTo(s.x + 11, s.y - 18 - wave);
+      ctx.arc(s.x, s.y - 25.5, 5.2, Math.PI, 0);
+      ctx.fill();
+
+      // Waving arms
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 2.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(s.x - 6, s.y - 16);
+      ctx.lineTo(s.x - 13, s.y - 23 + wave);
+      ctx.moveTo(s.x + 6, s.y - 16);
+      ctx.lineTo(s.x + 13, s.y - 23 - wave);
       ctx.stroke();
     }
   }
@@ -1277,6 +1330,17 @@
     }
 
     drawDarknessOverlay();
+    // Keep faint SOS beacon pips visible through darkness on Night Blackout
+    if (currentLevel.dark) {
+      for (const s of survivors) {
+        if (s.state !== 'waiting') continue;
+        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 6 + s.phase);
+        ctx.fillStyle = `rgba(251, 191, 36, ${0.35 + pulse * 0.55})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y - 18, 4.5 + pulse * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
     drawArenaBoundaries();
 
     // Subtle searchlight beam on title screen
