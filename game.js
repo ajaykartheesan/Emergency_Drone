@@ -403,6 +403,7 @@
       y: s.y,
       state: 'waiting', // waiting | carried | rescued
       detected: false,
+      rescueProgress: 0, // 0 to 1 while drone hovers to winch
       phase: Math.random() * Math.PI * 2
     }));
 
@@ -689,13 +690,19 @@
           spawnParticles(s.x, s.y - 14, '#38bdf8', 10, 80);
           callouts.push({ x: s.x, y: s.y - 54, text: 'FOUND! +50', color: '#34d399', life: 1.2, maxLife: 1.2 });
         }
-        if (!drone.carrying && d < 46) {
-          s.state = 'carried';
-          drone.carrying = s;
-          levelScore += 100;
-          sfx.pickup();
-          spawnParticles(s.x, s.y - 10, '#fbbf24', 12, 90);
-          callouts.push({ x: s.x, y: s.y - 50, text: 'WINCHED +100', color: '#fbbf24', life: 1.1, maxLife: 1.1 });
+        if (!drone.carrying && d < 58 && s.detected) {
+          s.rescueProgress = Math.min(1, s.rescueProgress + dt / 1.1);
+          if (s.rescueProgress >= 1) {
+            s.rescueProgress = 1;
+            s.state = 'carried';
+            drone.carrying = s;
+            levelScore += 100;
+            sfx.pickup();
+            spawnParticles(s.x, s.y - 10, '#fbbf24', 14, 95);
+            callouts.push({ x: s.x, y: s.y - 54, text: 'WINCHED! +100', color: '#fbbf24', life: 1.2, maxLife: 1.2 });
+          }
+        } else if (s.rescueProgress > 0) {
+          s.rescueProgress = Math.max(0, s.rescueProgress - dt * 0.55);
         }
       } else if (s.state === 'carried') {
         s.x += (drone.x - s.x) * Math.min(1, dt * 10);
@@ -1048,6 +1055,41 @@
         ctx.textAlign = 'center';
         ctx.fillStyle = isLocked ? '#6ee7b7' : '#fef08a';
         ctx.fillText(isLocked ? 'FOUND' : 'SOS', s.x, s.y - 37.5 + bob);
+
+        // Active winch rescue beam & progress bar
+        if (s.rescueProgress > 0) {
+          // Winch beam from drone down to survivor
+          ctx.save();
+          ctx.strokeStyle = 'rgba(52, 211, 153, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(drone.x, drone.y + 12);
+          ctx.lineTo(s.x, s.y - 18);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Circular progress arc around survivor
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.65)';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y - 14, 24, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y - 14, 24, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * s.rescueProgress);
+          ctx.stroke();
+
+          // Progress bar above badge
+          const bw = 54, bh = 7;
+          const bx = s.x - bw / 2, by = s.y - 62;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+          ctx.fillStyle = '#34d399';
+          ctx.fillRect(bx, by, bw * s.rescueProgress, bh);
+          ctx.restore();
+        }
       }
 
       // Ground shadow
