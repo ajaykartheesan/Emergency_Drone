@@ -1031,14 +1031,28 @@
   }
 
   function drawDrone() {
+    // Rescue winch cable when carrying a survivor
     if (drone.carrying) {
+      ctx.save();
       ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 2;
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([5, 3]);
       ctx.beginPath();
-      ctx.moveTo(drone.x, drone.y + 8);
-      ctx.lineTo(drone.carrying.x, drone.carrying.y - 16);
+      ctx.moveTo(drone.x, drone.y + 12);
+      ctx.lineTo(drone.carrying.x, drone.carrying.y - 18);
       ctx.stroke();
+      ctx.setLineDash([]);
+      // Hook clasp
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(drone.carrying.x, drone.carrying.y - 17, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
+
+    const thrustUp = keys.has('ArrowUp') || keys.has('KeyW');
+    const boosting = (keys.has('Space') || keys.has('ShiftLeft') || keys.has('ShiftRight')) && drone.battery > 4;
+    const isMoving = Math.hypot(drone.vx, drone.vy) > 25;
 
     ctx.save();
     ctx.translate(drone.x, drone.y);
@@ -1048,41 +1062,153 @@
       ctx.globalAlpha = 0.45;
     }
 
-    // Skids
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 2.5;
+    // Rotor downwash / thruster plumes
+    const plumeH = boosting ? 28 + Math.sin(elapsed * 48) * 6 : thrustUp ? 18 + Math.sin(elapsed * 38) * 4 : 9 + Math.sin(elapsed * 26) * 2;
+    const plumeColor = boosting ? 'rgba(56, 189, 248, 0.72)' : 'rgba(186, 230, 253, 0.42)';
+    [-26, 26].forEach((rx) => {
+      const pg = ctx.createLinearGradient(rx, -2, rx, plumeH);
+      pg.addColorStop(0, plumeColor);
+      pg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.moveTo(rx - 9, 0);
+      ctx.lineTo(rx + 9, 0);
+      ctx.lineTo(rx + 4, plumeH);
+      ctx.lineTo(rx - 4, plumeH);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Articulated landing skids with shock struts
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = 2.6;
     ctx.beginPath();
-    ctx.moveTo(-14, 7); ctx.lineTo(-16, 13);
-    ctx.moveTo(14, 7); ctx.lineTo(16, 13);
-    ctx.moveTo(-21, 13); ctx.lineTo(21, 13);
+    ctx.moveTo(-12, 8); ctx.lineTo(-17, 16);
+    ctx.moveTo(12, 8); ctx.lineTo(17, 16);
+    ctx.moveTo(-6, 9); ctx.lineTo(-6, 16);
+    ctx.moveTo(6, 9); ctx.lineTo(6, 16);
+    ctx.stroke();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-22, 16); ctx.lineTo(22, 16);
     ctx.stroke();
 
-    // Arms
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillRect(-26, -3, 52, 5);
-
-    // Body
-    ctx.fillStyle = '#f8fafc';
+    // Underside winch housing
+    ctx.fillStyle = '#334155';
     ctx.beginPath();
-    ctx.roundRect(-16, -9, 32, 16, 6);
+    ctx.roundRect(-7, 7, 14, 6, 3);
     ctx.fill();
 
-    // Rescue cross stripe
-    ctx.fillStyle = '#ef4444';
-    ctx.fillRect(-4, -5, 8, 8);
-    ctx.fillStyle = '#38bdf8';
-    ctx.fillRect(6, -5, 6, 4);
+    // Twin rotor arms
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(-30, -5, 60, 5);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillRect(-29, -5, 58, 2);
 
-    // Spinning rotors
-    const span = 12 + Math.abs(Math.sin(rotorAngle)) * 8;
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
-    ctx.fillRect(-24 - span / 2, -9, span, 3);
-    ctx.fillRect(24 - span / 2, -9, span, 3);
+    // Motor pods & protective rotor guards
+    [-26, 26].forEach((rx) => {
+      // Shroud ring
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.ellipse(rx, -10, 15, 4.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
 
-    // Strobe beacon
-    ctx.fillStyle = Math.sin(elapsed * 12) > 0 ? '#38bdf8' : '#0284c7';
+      // Motor nacelle
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.roundRect(rx - 5, -9, 10, 10, 3);
+      ctx.fill();
+      ctx.fillStyle = '#f97316';
+      ctx.fillRect(rx - 5, -6, 10, 2);
+
+      // Visible spinning propeller disc + blades
+      const bladeAlpha = boosting ? 0.52 : 0.3;
+      ctx.fillStyle = `rgba(226, 232, 240, ${bladeAlpha})`;
+      ctx.beginPath();
+      ctx.ellipse(rx, -10.5, 14, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      const bladeLen = 6 + Math.abs(Math.cos(rotorAngle * (rx < 0 ? 1 : 1.12))) * 10;
+      ctx.strokeStyle = '#f8fafc';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.moveTo(rx - bladeLen, -10.5);
+      ctx.lineTo(rx + bladeLen, -10.5);
+      ctx.stroke();
+
+      // Hub cap
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(rx, -10.5, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // Main aerodynamic fuselage
+    const bodyGrad = ctx.createLinearGradient(0, -11, 0, 10);
+    bodyGrad.addColorStop(0, '#f8fafc');
+    bodyGrad.addColorStop(0.58, '#e2e8f0');
+    bodyGrad.addColorStop(1, '#94a3b8');
+    ctx.fillStyle = bodyGrad;
     ctx.beginPath();
-    ctx.arc(0, -11, 3, 0, Math.PI * 2);
+    ctx.roundRect(-19, -10, 38, 19, 8);
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Emergency red rescue stripe along lower body
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.roundRect(-18, 2, 36, 5, 2);
+    ctx.fill();
+
+    // Medical rescue cross badge
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-12, -6, 10, 10);
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(-8.5, -5, 3, 8);
+    ctx.fillRect(-11, -2.5, 8, 3);
+
+    // Tinted sensor cockpit visor with glare
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.roundRect(2, -7, 14, 9, 4);
+    ctx.fill();
+    ctx.fillStyle = boosting ? '#38bdf8' : '#0ea5e9';
+    ctx.beginPath();
+    ctx.roundRect(4, -5.5, 9, 5, 2.5);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(6.5, -4, 3, 1.2, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Alternating red/blue emergency roof strobe bar
+    const strobeRed = Math.sin(elapsed * 14) > 0;
+    ctx.fillStyle = '#1e293b';
+    ctx.fillRect(-8, -13, 16, 3.5);
+    ctx.fillStyle = strobeRed ? '#ef4444' : '#7f1d1d';
+    ctx.fillRect(-7, -12.5, 6, 2.5);
+    ctx.fillStyle = !strobeRed ? '#38bdf8' : '#1e3a8a';
+    ctx.fillRect(1, -12.5, 6, 2.5);
+
+    // Soft glow around active strobe
+    ctx.fillStyle = strobeRed ? 'rgba(239, 68, 68, 0.35)' : 'rgba(56, 189, 248, 0.35)';
+    ctx.beginPath();
+    ctx.arc(strobeRed ? -4 : 4, -11.5, isMoving ? 9 : 7, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Wingtip navigation lights (port red, starboard green)
+    ctx.fillStyle = '#f87171';
+    ctx.beginPath();
+    ctx.arc(-30, -2.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#34d399';
+    ctx.beginPath();
+    ctx.arc(30, -2.5, 2.2, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
