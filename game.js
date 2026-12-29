@@ -156,9 +156,9 @@
     {
       name: 'Night Blackout',
       theme: 'night',
-      parTime: 75,
+      parTime: 72,
       timeLimit: 105,
-      wind: { x: 24, y: 0, gust: 18 },
+      wind: { x: 20, y: 0, gust: 14 },
       dark: true,
       rain: false,
       debrisRate: 0,
@@ -177,8 +177,7 @@
         { x: 280, y: 346 },
         { x: 512, y: 176 },
         { x: 750, y: 316 },
-        { x: 940, y: 196 },
-        { x: 882, y: 196 }
+        { x: 940, y: 196 }
       ],
       hazards: [
         { type: 'wire', x1: 160, y1: 270, x2: 220, y2: 380 },
@@ -193,9 +192,9 @@
     {
       name: 'Blazing High-Rise',
       theme: 'fire',
-      parTime: 80,
-      timeLimit: 110,
-      wind: { x: -28, y: 0, gust: 22 },
+      parTime: 82,
+      timeLimit: 115,
+      wind: { x: -24, y: 0, gust: 18 },
       dark: false,
       rain: false,
       debrisRate: 0,
@@ -233,12 +232,12 @@
     {
       name: 'Stormfront Harbour',
       theme: 'storm',
-      parTime: 90,
-      timeLimit: 120,
-      wind: { x: 64, y: 0, gust: 38 },
+      parTime: 92,
+      timeLimit: 130,
+      wind: { x: 48, y: 0, gust: 28 },
       dark: false,
       rain: true,
-      debrisRate: 0.7,
+      debrisRate: 0.45,
       pad: { x: 54, y: 500, w: 112, h: 16 },
       chargePads: [{ x: 484, y: 380, w: 74, h: 12 }],
       buildings: [
